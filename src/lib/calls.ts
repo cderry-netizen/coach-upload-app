@@ -10,7 +10,8 @@ export type CallRow = {
   outcome: "sale" | "next_step" | "neither";
   prospect_name: string | null;
   note: string | null;
-  source_type: "file" | "link" | "voice";
+  source_type: "file" | "link" | "voice" | "import";
+  external_ref: string | null;
   link_url: string | null;
   file_name: string | null;
   file_mime: string | null;
@@ -48,7 +49,7 @@ const CALL_SELECT = `
          c.spin_listen, c.spin_adapt, c.spin_overall, c.spin_released,
          c.improvements_draft, c.improvements_released,
          c.summary_draft, c.summary_released, c.next_step,
-         c.neither_reason, c.neither_detail
+         c.neither_reason, c.neither_detail, c.external_ref
     from calls c
     join people p on p.id = c.salesperson_id
 `;
@@ -107,7 +108,7 @@ export function publicCall(person: Person, call: CallRow) {
     neitherReason: call.neither_reason,
     neitherDetail: call.neither_detail,
     sourceType: call.source_type,
-    uploadType: call.source_type === "voice" ? "voice note" : call.source_type,
+    uploadType: call.source_type === "voice" ? "voice note" : call.source_type === "import" ? "Imported" : call.source_type,
     linkUrl: call.link_url,
     fileName: call.file_name,
     fileMime: call.file_mime,
@@ -134,7 +135,7 @@ export function apiCall(call: CallRow) {
     neitherReason: call.neither_reason,
     neitherDetail: call.neither_detail,
     sourceType: call.source_type,
-    uploadType: call.source_type === "voice" ? "voice note" : call.source_type,
+    uploadType: call.source_type === "voice" ? "voice note" : call.source_type === "import" ? "Imported" : call.source_type,
     linkUrl: call.link_url,
     fileName: call.file_name,
     fileMime: call.file_mime,
@@ -158,8 +159,11 @@ export function apiCall(call: CallRow) {
     summaryReleased: call.summary_released,
     scoredAt: call.scored_at,
     releasedAt: call.released_at,
+    externalRef: call.external_ref,
     fileDownloadPath:
-      call.source_type === "file" || call.source_type === "voice" ? `/api/v1/uploads/${call.id}/file` : null,
+      call.source_type === "file" || call.source_type === "voice" || call.source_type === "import"
+        ? `/api/v1/uploads/${call.id}/file`
+        : null,
   };
 }
 

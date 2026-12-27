@@ -1,7 +1,7 @@
 import { noStore } from "@/lib/auth";
 import { requireApiToken } from "@/lib/apiAuth";
 import { apiCall, getCall } from "@/lib/calls";
-import { writeCallScore, scoresFromPayload } from "@/lib/scoring";
+import { fillImportedReleasedScores, writeCallScore, scoresFromPayload } from "@/lib/scoring";
 import { isUuid, optionalFeedback, optionalSummary, parseImprovements } from "@/lib/validate";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -35,6 +35,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ error: "Summary must be text." }, { status: 400, headers: noStore() });
   }
   const summary = optionalSummary(body?.summary);
+  if (call.source_type === "import" && call.status === "feedback_ready") {
+    const fillScores = { ...(parsed.scores ?? {}) };
+    if (fillScores.overall == null && parsed.legacyScore && /^([1-9]|10)$/.test(parsed.legacyScore)) {
+      fillScores.overall = Number(parsed.legacyScore);
+    }
+    const filled = await fillImportedReleasedScores(call, fillScores);
+    if (!filled.ok) {
+      return Response.json({ error: filled.error }, { status: 400, headers: noStore() });
+    }
+    const updated = await getCall(id);
+    return Response.json({ upload: updated ? apiCall(updated) : null }, { headers: noStore() });
+  }
   const hasScores = Boolean(parsed.legacyScore) || Boolean(parsed.scores && Object.keys(parsed.scores).length > 0);
   if (!hasScores && !feedback && !(improvements && improvements.length > 0) && !summary) {
     return Response.json({ error: "Send a score, feedback, or both." }, { status: 400, headers: noStore() });

@@ -21,7 +21,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       { status: 400, headers: noStore() },
     );
   }
-  if (call.source_type !== "file" && call.source_type !== "voice") {
+  if (call.source_type !== "file" && call.source_type !== "voice" && call.source_type !== "import") {
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
   const files = await sql<{ bytes: Uint8Array }>("select bytes from call_files where call_id = $1", [id]);

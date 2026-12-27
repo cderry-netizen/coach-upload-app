@@ -1,8 +1,11 @@
 import { sql } from "./db";
+import type { CallRow } from "./calls";
 import {
+  asSpinScores,
   emptySpinScores,
   hasSpinScores,
   parseSpinScores,
+  spinFromRow,
   type SpinScores,
 } from "./validate";
 
@@ -95,6 +98,53 @@ export async function writeCallScore(id: string, write: ScoreWrite): Promise<voi
       write.summary ?? null,
     ],
   );
+}
+
+export async function fillImportedReleasedScores(
+  call: CallRow,
+  scores: Partial<SpinScores>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const next = {
+    listen: call.spin_listen,
+    adapt: call.spin_adapt,
+    overall: call.spin_overall,
+  };
+  let filled = false;
+  for (const key of ["listen", "adapt", "overall"] as const) {
+    if (!(key in scores) || scores[key] === undefined) continue;
+    const value = scores[key] ?? null;
+    if (value === null) continue;
+    if (next[key] !== null && next[key] !== value) {
+      return { ok: false, error: "That score is already set." };
+    }
+    if (next[key] === null) {
+      next[key] = value;
+      filled = true;
+    }
+  }
+  if (!filled) {
+    return { ok: false, error: "Send a missing listen, adapt, or overall score." };
+  }
+
+  const released = hasSpinScores(asSpinScores(call.spin_released)) ? asSpinScores(call.spin_released) : spinFromRow(call);
+  released.listen = next.listen;
+  released.adapt = next.adapt;
+  released.overall = next.overall;
+  const scoreText = next.overall === null ? call.score : String(next.overall);
+  const scoreReleased = next.overall === null ? call.score_released : String(next.overall);
+
+  await sql(
+    `update calls
+        set spin_listen = $2,
+            spin_adapt = $3,
+            spin_overall = $4,
+            spin_released = $5::jsonb,
+            score = $6,
+            score_released = $7
+      where id = $1 and source_type = 'import' and status = 'feedback_ready'`,
+    [call.id, next.listen, next.adapt, next.overall, JSON.stringify(released), scoreText, scoreReleased],
+  );
+  return { ok: true };
 }
 
 export async function releaseCallScore(id: string, write: ScoreWrite): Promise<void> {

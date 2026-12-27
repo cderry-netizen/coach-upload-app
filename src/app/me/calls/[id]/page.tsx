@@ -5,7 +5,7 @@ import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { canViewCall, getCall, publicCall } from "@/lib/calls";
 import { salespersonCallView } from "@/lib/coaching";
-import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
+import { callHasFile, formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
 import { isUuid } from "@/lib/validate";
 import { SpinScoreGrid } from "@/components/SpinScores";
 import { ImprovementPinButton } from "@/components/ImprovementPinButton";
@@ -55,7 +55,7 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
               Open recording link
             </a>
           </p>
-        ) : (
+        ) : callHasFile(view.sourceType) ? (
           <div className="space-y-2">
             {view.sourceType === "voice" || (view.fileMime ?? "").startsWith("audio/") ? (
               <audio className="w-full" controls src={`/api/calls/${view.id}/file`} preload="metadata" />
@@ -66,7 +66,7 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
               </a>
             </p>
           </div>
-        )}
+        ) : null}
         <section className="rounded-2xl bg-paper p-4">
           <h3 className="font-semibold">Feedback</h3>
           {coaching ? (

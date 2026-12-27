@@ -13,7 +13,12 @@ export function statusLabel(status: string): string {
 export function uploadTypeLabel(sourceType: string): string {
   if (sourceType === "voice") return "Voice note";
   if (sourceType === "link") return "Recording link";
+  if (sourceType === "import") return "Imported";
   return "File";
+}
+
+export function callHasFile(sourceType: string): boolean {
+  return sourceType === "file" || sourceType === "voice" || sourceType === "import";
 }
 
 export function formatWhen(value: string | Date): string {

@@ -1,6 +1,7 @@
 import { noStore, requirePersonRequest } from "@/lib/auth";
 import { canViewCall, getCall } from "@/lib/calls";
 import { sql } from "@/lib/db";
+import { callHasFile } from "@/lib/format";
 import { isUuid, servedCallFile } from "@/lib/validate";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -14,7 +15,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
   const call = await getCall(id);
-  if (!call || !canViewCall(auth.person, call) || (call.source_type !== "file" && call.source_type !== "voice")) {
+  if (!call || !canViewCall(auth.person, call) || !callHasFile(call.source_type)) {
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
   const files = await sql<{ bytes: Uint8Array }>("select bytes from call_files where call_id = $1", [id]);

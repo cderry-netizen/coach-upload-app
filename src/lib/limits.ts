@@ -15,6 +15,7 @@ export const MAX_PINNED_ITEMS = 12;
 export const MAX_SUMMARY_CHARS = 800;
 export const MAX_NEXT_STEP_CHARS = 200;
 export const MAX_NEITHER_DETAIL_CHARS = 300;
+export const MAX_EXTERNAL_REF_CHARS = 200;
 
 export const ALLOWED_EXTENSIONS = new Set([
   "txt",

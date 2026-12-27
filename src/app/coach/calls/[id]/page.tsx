@@ -7,7 +7,7 @@ import { needsCoaching } from "@/lib/neither";
 import { getViewer } from "@/lib/auth";
 import { getCall } from "@/lib/calls";
 import { draftScores } from "@/lib/coaching";
-import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
+import { callHasFile, formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
 import { asStringList, isUuid } from "@/lib/validate";
 
 export default async function CoachCallPage({ params }: { params: Promise<{ id: string }> }) {
@@ -58,7 +58,7 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
               Open recording link
             </a>
           </p>
-        ) : (
+        ) : callHasFile(call.source_type) ? (
           <div className="space-y-2">
             {call.source_type === "voice" || (call.file_mime ?? "").startsWith("audio/") ? (
               <audio className="w-full" controls src={`/api/calls/${call.id}/file`} preload="metadata" />
@@ -69,7 +69,7 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
               </a>
             </p>
           </div>
-        )}
+        ) : null}
         <CoachFeedbackForm
           callId={call.id}
           score={call.score}
