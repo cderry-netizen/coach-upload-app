@@ -1,0 +1,27 @@
+export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_NOTE_CHARS = 500;
+export const MAX_NAME_CHARS = 80;
+export const MAX_COMPANY_CHARS = 80;
+export const MAX_PROSPECT_CHARS = 120;
+export const MAX_LINK_CHARS = 2000;
+export const MAX_FEEDBACK_CHARS = 20000;
+export const MAX_SCORE_CHARS = 40;
+export const MAX_EMAIL_CHARS = 254;
+
+export const ALLOWED_EXTENSIONS = new Set([
+  "txt",
+  "docx",
+  "pdf",
+  "vtt",
+  "mp3",
+  "m4a",
+  "wav",
+  "aac",
+  "ogg",
+  "webm",
+  "mp4",
+  "mov",
+  "mpeg",
+  "mpg",
+  "mpga",
+]);

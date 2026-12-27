@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { CoachFeedbackForm } from "@/components/CoachFeedbackForm";
+import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { getViewer } from "@/lib/auth";
+import { getCall } from "@/lib/calls";
+import { formatBytes, formatWhen } from "@/lib/format";
+import { isUuid } from "@/lib/validate";
+
+export default async function CoachCallPage({ params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer();
+  if (viewer.state !== "ready") redirect("/");
+  if (viewer.person.role !== "coach") redirect("/me");
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const call = await getCall(id);
+  if (!call) notFound();
+
+  return (
+    <Shell person={viewer.person}>
+      <p className="mb-4">
+        <Link href="/coach" className="inline-flex min-h-11 items-center text-sm text-forest">
+          Back to overview
+        </Link>
+      </p>
+      <article className="space-y-5 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-serif text-2xl">{call.prospect_name || "Sales call"}</h2>
+            <p className="text-sm text-muted">
+              {call.salesperson_name}
+              {call.salesperson_company ? ` · ${call.salesperson_company}` : ""} · {formatWhen(call.created_at)}
+            </p>
+          </div>
+          <StatusPill status={call.status} />
+        </div>
+        <OutcomePill outcome={call.outcome} />
+        {call.note ? <p>{call.note}</p> : null}
+        {call.source_type === "link" && call.link_url ? (
+          <p>
+            <a className="inline-flex min-h-11 items-center text-forest underline" href={call.link_url} target="_blank" rel="noreferrer">
+              Open recording link
+            </a>
+          </p>
+        ) : (
+          <p>
+            <a className="inline-flex min-h-11 items-center text-forest underline" href={`/api/calls/${call.id}/file`}>
+              Download {call.file_name} {formatBytes(call.file_size)}
+            </a>
+          </p>
+        )}
+        <CoachFeedbackForm
+          callId={call.id}
+          score={call.score}
+          feedback={call.feedback_draft ?? call.feedback_released}
+          released={call.status === "feedback_ready"}
+        />
+      </article>
+    </Shell>
+  );
+}

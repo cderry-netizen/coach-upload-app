@@ -1,0 +1,32 @@
+# Call Log
+
+Private coaching app for finished sales calls.
+
+## First sign-in
+
+1. Open the published app and sign in with Grok Bot.
+2. If you are Chris, tap **I am the coach**.
+3. Add salespeople from **People**. Give them access to the app only when you are ready.
+4. Each salesperson signs in, then claims the name you added.
+
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+The local database lives in `.pglite/`. The published app uses Postgres.
+
+## Assistant API
+
+The bearer token lives only in the server environment variable `CALL_LOG_API_TOKEN`. It is not stored in this repository. After sign-in, the coach can read it on Settings.
+
+Use `Authorization: Bearer <token>`.
+
+- `GET /api/v1/uploads?since=TIMESTAMP`
+- `GET /api/v1/uploads/:id`
+- `GET /api/v1/uploads/:id/file`
+- `POST /api/v1/uploads/:id/score`
+
+Feedback stays hidden from a salesperson until the coach clicks **Approve & release**.

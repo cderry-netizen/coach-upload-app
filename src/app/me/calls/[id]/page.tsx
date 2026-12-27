@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { getViewer } from "@/lib/auth";
+import { canViewCall, getCall, publicCall } from "@/lib/calls";
+import { formatBytes, formatWhen } from "@/lib/format";
+import { isUuid } from "@/lib/validate";
+
+export default async function MyCallPage({ params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer();
+  if (viewer.state !== "ready") redirect("/");
+  if (viewer.person.role === "coach") redirect("/coach");
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const call = await getCall(id);
+  if (!call || !canViewCall(viewer.person, call)) notFound();
+  const view = publicCall(viewer.person, call);
+
+  return (
+    <Shell person={viewer.person}>
+      <p className="mb-4">
+        <Link href="/me" className="inline-flex min-h-11 items-center text-sm text-forest">
+          Back to my calls
+        </Link>
+      </p>
+      <article className="space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-serif text-2xl">{view.prospectName || "Sales call"}</h2>
+          <StatusPill status={view.status} />
+        </div>
+        <p className="text-sm text-muted">{formatWhen(view.createdAt)}</p>
+        <OutcomePill outcome={view.outcome} />
+        {view.note ? <p>{view.note}</p> : null}
+        {view.sourceType === "link" && view.linkUrl ? (
+          <p>
+            <a className="inline-flex min-h-11 items-center text-forest underline" href={view.linkUrl} target="_blank" rel="noreferrer">
+              Open recording link
+            </a>
+          </p>
+        ) : (
+          <p>
+            <a className="inline-flex min-h-11 items-center text-forest underline" href={`/api/calls/${view.id}/file`}>
+              Download {view.fileName} {formatBytes(view.fileSize)}
+            </a>
+          </p>
+        )}
+        <section className="rounded-2xl bg-paper p-4">
+          <h3 className="font-semibold">Feedback</h3>
+          {view.status === "feedback_ready" && view.feedback ? (
+            <div className="mt-2 space-y-2">
+              {view.score ? <p className="text-sm text-muted">Score: {view.score}</p> : null}
+              <p className="whitespace-pre-wrap">{view.feedback}</p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted">Feedback will show here after Chris releases it.</p>
+          )}
+        </section>
+      </article>
+    </Shell>
+  );
+}
