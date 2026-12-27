@@ -28,7 +28,7 @@ export function BeforeNextCallForm({ personId, items }: { personId: string; item
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <label className="block">
-        <span className="mb-1 block text-sm font-medium">Before your next call</span>
+        <span className="mb-1 block text-sm font-medium">Suggestions from previous calls</span>
         <textarea
           name="items"
           defaultValue={items.join("\n")}

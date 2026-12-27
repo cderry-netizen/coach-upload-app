@@ -10,6 +10,7 @@ export const MAX_EMAIL_CHARS = 254;
 export const MAX_IMPROVEMENT_CHARS = 500;
 export const MAX_IMPROVEMENTS = 20;
 export const MAX_PINNED_CHARS = 240;
+export const MAX_HABIT_CHARS = 240;
 export const MAX_PINNED_ITEMS = 12;
 export const MAX_SUMMARY_CHARS = 800;
 export const MAX_NEXT_STEP_CHARS = 200;

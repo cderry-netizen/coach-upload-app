@@ -8,6 +8,8 @@ import { salespersonCallView } from "@/lib/coaching";
 import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
 import { isUuid } from "@/lib/validate";
 import { SpinScoreGrid } from "@/components/SpinScores";
+import { ImprovementPinButton } from "@/components/ImprovementPinButton";
+import { listPins } from "@/lib/pins";
 
 export default async function MyCallPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer();
@@ -19,6 +21,8 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
   if (!call || !canViewCall(viewer.person, call)) notFound();
   const view = publicCall(viewer.person, call);
   const coaching = salespersonCallView(call);
+  const pins = coaching ? await listPins(viewer.person.id) : [];
+  const pinnedItems = new Set(pins.filter((pin) => pin.call_id === call.id).map((pin) => pin.item_text));
 
   return (
     <Shell person={viewer.person}>
@@ -69,9 +73,12 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
             <div className="mt-2 space-y-3">
               <SpinScoreGrid scores={coaching.scores} score={coaching.score} />
               {coaching.improvements.length > 0 ? (
-                <ul className="list-disc space-y-1 pl-5">
+                <ul className="space-y-3">
                   {coaching.improvements.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item} className="flex flex-wrap items-start justify-between gap-3">
+                      <span>{item}</span>
+                      <ImprovementPinButton callId={call.id} item={item} pinned={pinnedItems.has(item)} />
+                    </li>
                   ))}
                 </ul>
               ) : null}

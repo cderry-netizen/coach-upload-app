@@ -20,7 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const body = (await request.json().catch(() => null)) as { items?: unknown } | null;
   const items = parsePinnedList(body?.items);
   if (!items) {
-    return Response.json({ error: "Send the Before your next call list." }, { status: 400, headers: noStore() });
+    return Response.json({ error: "Send the Suggestions from previous calls list." }, { status: 400, headers: noStore() });
   }
   await sql("update people set before_next_call = $2::jsonb where id = $1 and role = 'salesperson'", [
     id,

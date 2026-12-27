@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BeforeNextCallList } from "@/components/BeforeNextCallList";
-import { ImprovementsList } from "@/components/ImprovementsList";
+import { SuggestionsPanel } from "@/components/SuggestionsPanel";
+import { HabitsPanel } from "@/components/HabitsPanel";
 import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { SpinAverageTable } from "@/components/SpinAverageTable";
@@ -9,7 +9,9 @@ import { SpinScoreGrid, SpinTrend } from "@/components/SpinScores";
 import { UploadPanel } from "@/components/UploadPanel";
 import { getViewer } from "@/lib/auth";
 import { getSalesperson, listCalls, publicCall } from "@/lib/calls";
-import { latestScores, pinnedList, releasedAverageCalls, salespersonCallView, scoredTrend } from "@/lib/coaching";
+import { latestScores, releasedAverageCalls, salespersonCallView, scoredTrend } from "@/lib/coaching";
+import { combinedHabits, listHabits } from "@/lib/habits";
+import { suggestionsFor } from "@/lib/pins";
 import { formatWhen, uploadTypeLabel } from "@/lib/format";
 
 export default async function MyHomePage() {
@@ -22,11 +24,13 @@ export default async function MyHomePage() {
   const released = calls.map(salespersonCallView).filter((call) => call !== null);
   const trend = scoredTrend(released);
   const visibleCalls = calls.map((call) => publicCall(viewer.person, call));
+  const suggestions = person ? await suggestionsFor(person) : [];
+  const habits = person ? combinedHabits(calls, await listHabits(person.id), (callId) => `/me/calls/${callId}`) : [];
 
   return (
     <Shell person={viewer.person}>
       <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-28 sm:pb-0">
-        <BeforeNextCallList items={person ? pinnedList(person) : []} />
+        <SuggestionsPanel items={suggestions} mode="salesperson" personId={viewer.person.id} />
         <UploadPanel />
         <section className="space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
           <h2 className="font-serif text-2xl">SPIN scores</h2>
@@ -35,11 +39,13 @@ export default async function MyHomePage() {
           <SpinTrend calls={trend} />
         </section>
         <section className="space-y-3">
-          <h2 className="font-serif text-2xl">Improvements</h2>
-          <ImprovementsList
-            calls={released}
-            callHref={(callId) => `/me/calls/${callId}`}
-            empty="Released improvements will show here after your coach approves them."
+          <h2 className="font-serif text-2xl">New habits I have created</h2>
+          <HabitsPanel
+            entries={habits}
+            mode="salesperson"
+            personId={viewer.person.id}
+            firstName={viewer.person.name.split(" ")[0] ?? "you"}
+            empty="Your new habits will show here after your coach approves them."
           />
         </section>
         <section className="space-y-3">

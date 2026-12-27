@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BeforeNextCallForm } from "@/components/BeforeNextCallForm";
-import { ImprovementsList } from "@/components/ImprovementsList";
+import { SuggestionsPanel } from "@/components/SuggestionsPanel";
+import { HabitsPanel } from "@/components/HabitsPanel";
 import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
 import { NeedsCoachingBadge, OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { needsCoaching } from "@/lib/neither";
@@ -9,8 +10,10 @@ import { SpinAverageTable } from "@/components/SpinAverageTable";
 import { SpinScoreGrid, SpinTrend } from "@/components/SpinScores";
 import { getViewer } from "@/lib/auth";
 import { getSalesperson, listCalls } from "@/lib/calls";
-import { coachAverageCalls, coachCallView, latestScores, pinnedList, releasedCoachCallView, scoredTrend } from "@/lib/coaching";
+import { coachAverageCalls, coachCallView, latestScores, pinnedList, scoredTrend } from "@/lib/coaching";
 import { formatWhen, uploadTypeLabel } from "@/lib/format";
+import { combinedHabits, listHabits } from "@/lib/habits";
+import { suggestionsFor } from "@/lib/pins";
 import { isUuid } from "@/lib/validate";
 
 export default async function CoachPersonPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,8 +27,9 @@ export default async function CoachPersonPage({ params }: { params: Promise<{ id
 
   const calls = await listCalls({ salespersonId: person.id });
   const views = calls.map(coachCallView);
-  const released = calls.map(releasedCoachCallView).filter((call) => call !== null);
   const trend = scoredTrend(views);
+  const suggestions = await suggestionsFor(person);
+  const habits = combinedHabits(calls, await listHabits(person.id), (callId) => `/coach/calls/${callId}`);
 
   return (
     <Shell person={viewer.person}>
@@ -45,8 +49,15 @@ export default async function CoachPersonPage({ params }: { params: Promise<{ id
         </section>
 
         <section className="space-y-3 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
-          <h3 className="font-serif text-2xl">Before your next call</h3>
-          <p className="text-sm text-muted">Pinned items show first when this salesperson opens Call Log.</p>
+          <h3 className="font-serif text-2xl">Suggestions from previous calls</h3>
+          <p className="text-sm text-muted">This is the same list the salesperson sees when they open Call Log.</p>
+          <SuggestionsPanel
+            items={suggestions}
+            mode="coach"
+            personId={person.id}
+            empty="No suggestions yet. Save your own items below, or wait for a released call."
+            showHeading={false}
+          />
           <BeforeNextCallForm personId={person.id} items={pinnedList(person)} />
         </section>
 
@@ -60,12 +71,14 @@ export default async function CoachPersonPage({ params }: { params: Promise<{ id
         </section>
 
         <section className="space-y-3 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
-          <h3 className="font-serif text-2xl">Improvements</h3>
-          <p className="text-sm text-muted">Built from released feedback. Unreleased drafts stay on the call until you approve them.</p>
-          <ImprovementsList
-            calls={released}
-            callHref={(callId) => `/coach/calls/${callId}`}
-            empty="No released improvements yet."
+          <h3 className="font-serif text-2xl">New habits I have created</h3>
+          <p className="text-sm text-muted">Released coaching and habits this salesperson adds. Unreleased drafts stay on the call until you approve them.</p>
+          <HabitsPanel
+            entries={habits}
+            mode="coach"
+            personId={person.id}
+            firstName={person.name.split(" ")[0] ?? person.name}
+            empty="Their new habits will show here after you release feedback."
           />
         </section>
 
