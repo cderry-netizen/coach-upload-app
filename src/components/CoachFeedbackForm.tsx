@@ -1,16 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import { SPIN_KEYS, type SpinScores } from "@/lib/validate";
+
+const LABELS: Record<(typeof SPIN_KEYS)[number], string> = {
+  situation: "Situation",
+  problem: "Problem",
+  implication: "Implication",
+  need_payoff: "Need-payoff",
+  listen: "Listen",
+  adapt: "Adapt",
+  overall: "Overall",
+};
 
 export function CoachFeedbackForm({
   callId,
   score,
+  scores,
   feedback,
+  improvements,
   released,
 }: {
   callId: string;
   score: string | null;
+  scores: SpinScores;
   feedback: string | null;
+  improvements: string[];
   released: boolean;
 }) {
   const [error, setError] = useState("");
@@ -22,12 +37,16 @@ export function CoachFeedbackForm({
     const form = document.getElementById(`feedback-${callId}`) as HTMLFormElement | null;
     if (!form) return;
     const data = new FormData(form);
+    const nextScores: Record<string, string> = {};
+    for (const key of SPIN_KEYS) nextScores[key] = String(data.get(key) ?? "");
     const response = await fetch(`/api/coach/calls/${callId}/feedback`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        score: data.get("score"),
+        score: data.get("overall") || data.get("score"),
+        scores: nextScores,
         feedback: data.get("feedback"),
+        improvements: data.get("improvements"),
         release,
       }),
     });
@@ -42,10 +61,31 @@ export function CoachFeedbackForm({
 
   return (
     <form id={`feedback-${callId}`} className="space-y-3" onSubmit={(event) => event.preventDefault()}>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Score (optional)</span>
-        <input name="score" defaultValue={score ?? ""} maxLength={40} className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line" />
-      </label>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">SPIN scores, 1 to 10</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SPIN_KEYS.map((key) => (
+            <label key={key} className="block">
+              <span className="mb-1 block text-xs text-muted">{LABELS[key]}</span>
+              <input
+                name={key}
+                type="number"
+                min={1}
+                max={10}
+                step={1}
+                defaultValue={scores[key] ?? (key === "overall" && score && /^([1-9]|10)$/.test(score) ? score : "")}
+                className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line"
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {score && !/^([1-9]|10)$/.test(score) ? (
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">Earlier score note</span>
+          <input name="score" defaultValue={score} maxLength={40} className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line" />
+        </label>
+      ) : null}
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Feedback</span>
         <textarea
@@ -53,6 +93,16 @@ export function CoachFeedbackForm({
           defaultValue={feedback ?? ""}
           rows={8}
           maxLength={20000}
+          className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line"
+        />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">Improvements</span>
+        <textarea
+          name="improvements"
+          defaultValue={improvements.join("\n")}
+          rows={4}
+          placeholder="On this call you said X; instead say Y"
           className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line"
         />
       </label>

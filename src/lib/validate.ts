@@ -3,9 +3,13 @@ import {
   MAX_COMPANY_CHARS,
   MAX_EMAIL_CHARS,
   MAX_FEEDBACK_CHARS,
+  MAX_IMPROVEMENT_CHARS,
+  MAX_IMPROVEMENTS,
   MAX_LINK_CHARS,
   MAX_NAME_CHARS,
   MAX_NOTE_CHARS,
+  MAX_PINNED_CHARS,
+  MAX_PINNED_ITEMS,
   MAX_PROSPECT_CHARS,
   MAX_SCORE_CHARS,
 } from "./limits";
@@ -50,6 +54,141 @@ export function optionalScore(value: unknown): string | null {
     return String(value).slice(0, MAX_SCORE_CHARS);
   }
   return cleanText(value, MAX_SCORE_CHARS);
+}
+
+export const SPIN_KEYS = [
+  "situation",
+  "problem",
+  "implication",
+  "need_payoff",
+  "listen",
+  "adapt",
+  "overall",
+] as const;
+
+export type SpinKey = (typeof SPIN_KEYS)[number];
+
+export type SpinScores = Record<SpinKey, number | null>;
+
+export function emptySpinScores(): SpinScores {
+  return {
+    situation: null,
+    problem: null,
+    implication: null,
+    need_payoff: null,
+    listen: null,
+    adapt: null,
+    overall: null,
+  };
+}
+
+export function parseSpinValue(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const numeric = typeof value === "number" ? value : typeof value === "string" ? Number(value.trim()) : NaN;
+  if (!Number.isInteger(numeric) || numeric < 1 || numeric > 10) return undefined;
+  return numeric;
+}
+
+export function parseSpinScores(value: unknown): { scores: Partial<SpinScores>; invalid: boolean } | null {
+  if (value === undefined) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { scores: {}, invalid: true };
+  const input = value as Record<string, unknown>;
+  const scores: Partial<SpinScores> = {};
+  let invalid = false;
+  for (const key of SPIN_KEYS) {
+    if (!(key in input)) continue;
+    const parsed = parseSpinValue(input[key]);
+    if (parsed === undefined && input[key] !== undefined && input[key] !== null && input[key] !== "") {
+      invalid = true;
+      continue;
+    }
+    if (parsed !== undefined) scores[key] = parsed;
+  }
+  return { scores, invalid };
+}
+
+export function parseStringList(value: unknown, maxItems: number, maxChars: number): string[] | null {
+  if (value === undefined) return null;
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/\r?\n/)
+      : null;
+  if (!raw) return null;
+  const items: string[] = [];
+  for (const entry of raw) {
+    const text = cleanText(entry, maxChars);
+    if (!text) continue;
+    items.push(text);
+    if (items.length >= maxItems) break;
+  }
+  return items;
+}
+
+export function parseImprovements(value: unknown): string[] | null {
+  return parseStringList(value, MAX_IMPROVEMENTS, MAX_IMPROVEMENT_CHARS);
+}
+
+export function parsePinnedList(value: unknown): string[] | null {
+  return parseStringList(value, MAX_PINNED_ITEMS, MAX_PINNED_CHARS);
+}
+
+export function asStringList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === "string" && item.trim() !== "");
+  }
+  if (typeof value === "string") {
+    try {
+      return asStringList(JSON.parse(value) as unknown);
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export function asSpinScores(value: unknown): SpinScores {
+  const scores = emptySpinScores();
+  let input = value;
+  if (typeof value === "string") {
+    try {
+      input = JSON.parse(value) as unknown;
+    } catch {
+      return scores;
+    }
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) return scores;
+  const record = input as Record<string, unknown>;
+  for (const key of SPIN_KEYS) {
+    const parsed = parseSpinValue(record[key]);
+    if (typeof parsed === "number") scores[key] = parsed;
+  }
+  return scores;
+}
+
+export function spinFromRow(row: {
+  spin_situation?: number | null;
+  spin_problem?: number | null;
+  spin_implication?: number | null;
+  spin_need_payoff?: number | null;
+  spin_listen?: number | null;
+  spin_adapt?: number | null;
+  spin_overall?: number | null;
+}): SpinScores {
+  return {
+    situation: row.spin_situation ?? null,
+    problem: row.spin_problem ?? null,
+    implication: row.spin_implication ?? null,
+    need_payoff: row.spin_need_payoff ?? null,
+    listen: row.spin_listen ?? null,
+    adapt: row.spin_adapt ?? null,
+    overall: row.spin_overall ?? null,
+  };
+}
+
+export function hasSpinScores(scores: SpinScores): boolean {
+  return SPIN_KEYS.some((key) => scores[key] !== null);
 }
 
 export function parseOutcome(value: unknown): "sale" | "next_step" | "neither" | null {

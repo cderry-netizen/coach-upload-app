@@ -29,6 +29,26 @@ Use `Authorization: Bearer <token>`.
 - `GET /api/v1/uploads/:id/file`
 - `POST /api/v1/uploads/:id/score`
 
+The score route still accepts `{score, feedback}`. It also accepts structured SPIN scores on a 1-10 scale:
+
+```json
+{
+  "scores": {
+    "situation": 7,
+    "problem": 6,
+    "implication": 5,
+    "need_payoff": 8,
+    "listen": 7,
+    "adapt": 6,
+    "overall": 7
+  },
+  "feedback": "Ask one more implication question before the demo.",
+  "improvements": ["On this call you said X; instead say Y"]
+}
+```
+
 A salesperson can also tap **Talk it through** and record a voice note. Those uploads are stored like an audio file and marked `voice note`.
+
+The coach can open each salesperson at `/coach/people/:id`. Salespeople use `/me/coaching` for the pinned list, released scores, and released improvements.
 
 Feedback stays hidden from a salesperson until the coach clicks **Approve & release**.

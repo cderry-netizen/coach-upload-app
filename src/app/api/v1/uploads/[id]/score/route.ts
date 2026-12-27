@@ -1,8 +1,8 @@
 import { noStore } from "@/lib/auth";
 import { requireApiToken } from "@/lib/apiAuth";
 import { apiCall, getCall } from "@/lib/calls";
-import { sql } from "@/lib/db";
-import { isUuid, optionalFeedback, optionalScore } from "@/lib/validate";
+import { writeCallScore, scoresFromPayload } from "@/lib/scoring";
+import { isUuid, optionalFeedback, parseImprovements } from "@/lib/validate";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await requireApiToken(request);
@@ -15,21 +15,31 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!call) {
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
-  const body = (await request.json().catch(() => null)) as { score?: unknown; feedback?: unknown } | null;
-  const score = optionalScore(body?.score);
+  const body = (await request.json().catch(() => null)) as {
+    score?: unknown;
+    scores?: unknown;
+    feedback?: unknown;
+    improvements?: unknown;
+  } | null;
+  const parsed = scoresFromPayload(body ?? {});
+  if (parsed.invalid) {
+    return Response.json({ error: "Each SPIN score must be a whole number from 1 to 10." }, { status: 400, headers: noStore() });
+  }
   const feedback = optionalFeedback(body?.feedback);
-  if (!score && !feedback) {
+  const improvements = parseImprovements(body?.improvements);
+  if (body?.improvements !== undefined && improvements === null) {
+    return Response.json({ error: "Improvements must be a list of short notes." }, { status: 400, headers: noStore() });
+  }
+  const hasScores = Boolean(parsed.legacyScore) || Boolean(parsed.scores && Object.keys(parsed.scores).length > 0);
+  if (!hasScores && !feedback && !(improvements && improvements.length > 0)) {
     return Response.json({ error: "Send a score, feedback, or both." }, { status: 400, headers: noStore() });
   }
-  await sql(
-    `update calls
-        set score = coalesce($2, score),
-            feedback_draft = coalesce($3, feedback_draft),
-            status = case when status = 'feedback_ready' then status else 'scored' end,
-            scored_at = now()
-      where id = $1`,
-    [id, score, feedback],
-  );
+  await writeCallScore(id, {
+    score: parsed.legacyScore,
+    feedback,
+    scores: parsed.scores,
+    improvements: improvements ?? undefined,
+  });
   const updated = await getCall(id);
   return Response.json({ upload: updated ? apiCall(updated) : null }, { headers: noStore() });
 }

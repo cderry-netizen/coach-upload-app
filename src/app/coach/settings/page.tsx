@@ -39,6 +39,10 @@ export default async function SettingsPage() {
             <li>POST /api/v1/uploads/CALL_ID/score</li>
           </ul>
           <p className="text-muted">Send the token as Authorization: Bearer TOKEN.</p>
+          <p className="text-muted">
+            Score posts may send {"{score, feedback}"} or {"{scores:{situation, problem, implication, need_payoff, listen, adapt, overall}, feedback, improvements:[...]}"} .
+            Scores stay hidden from the salesperson until you click Approve & release.
+          </p>
         </div>
       </section>
     </Shell>

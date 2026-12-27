@@ -35,7 +35,7 @@ export default async function CoachHomePage({
             return (
               <Link
                 key={person.id}
-                href={`/coach?person=${person.id}`}
+                href={`/coach/people/${person.id}`}
                 className="rounded-3xl bg-paper-2 p-5 ring-1 ring-line"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -74,7 +74,7 @@ export default async function CoachHomePage({
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-serif text-2xl">Completions</h2>
-              <p className="text-sm text-muted">Week starts Monday, UTC. Filter by person using the cards above.</p>
+              <p className="text-sm text-muted">Week starts Monday, UTC. Open a person card for their profile, or filter the feed below.</p>
             </div>
             <div className="flex flex-wrap gap-2 text-sm">
               <Link href="/coach" className={`inline-flex min-h-11 items-center rounded-full px-3 ring-1 ring-line ${!selected ? "bg-forest text-white" : "bg-paper-2 text-ink"}`}>

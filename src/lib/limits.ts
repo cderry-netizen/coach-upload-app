@@ -7,6 +7,10 @@ export const MAX_LINK_CHARS = 2000;
 export const MAX_FEEDBACK_CHARS = 20000;
 export const MAX_SCORE_CHARS = 40;
 export const MAX_EMAIL_CHARS = 254;
+export const MAX_IMPROVEMENT_CHARS = 500;
+export const MAX_IMPROVEMENTS = 20;
+export const MAX_PINNED_CHARS = 240;
+export const MAX_PINNED_ITEMS = 12;
 
 export const ALLOWED_EXTENSIONS = new Set([
   "txt",

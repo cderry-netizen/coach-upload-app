@@ -14,7 +14,16 @@ export default async function MyCallsPage() {
 
   return (
     <Shell person={viewer.person}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      <div className="space-y-6">
+        <Link
+          href="/me/coaching"
+          className="block rounded-3xl bg-forest p-5 text-white"
+        >
+          <p className="text-sm uppercase tracking-[0.16em] text-white/80">Right before a call</p>
+          <h2 className="mt-1 font-serif text-2xl">My coaching</h2>
+          <p className="mt-2 text-sm text-white/90">See the pinned list, your SPIN scores, and released improvements.</p>
+        </Link>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <UploadForm />
         <section className="space-y-3">
           <h2 className="font-serif text-2xl">Your calls</h2>
@@ -40,6 +49,7 @@ export default async function MyCallsPage() {
             ))
           )}
         </section>
+        </div>
       </div>
     </Shell>
   );

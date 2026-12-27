@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AddPersonForm } from "@/components/AddPersonForm";
 import { SetEmailForm } from "@/components/SetEmailForm";
@@ -26,11 +27,13 @@ export default async function PeoplePage() {
           </div>
           {salespeople.map((person) => (
             <div key={person.id} className="rounded-2xl bg-paper-2 p-4 ring-1 ring-line">
-              <p className="font-semibold">{person.name}</p>
-              <p className="text-sm text-muted">
-                {person.company ?? "No company"} · {person.identity_key ? "Signed in" : "Waiting for sign-in"}
-                {person.email ? ` · ${person.email}` : " · No sign-in email yet"}
-              </p>
+              <Link href={`/coach/people/${person.id}`} className="block min-h-11">
+                <p className="font-semibold">{person.name}</p>
+                <p className="text-sm text-muted">
+                  {person.company ?? "No company"} · {person.identity_key ? "Signed in" : "Waiting for sign-in"}
+                  {person.email ? ` · ${person.email}` : " · No sign-in email yet"}
+                </p>
+              </Link>
               {person.identity_key ? null : <SetEmailForm personId={person.id} email={person.email} />}
             </div>
           ))}

@@ -3,8 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { canViewCall, getCall, publicCall } from "@/lib/calls";
+import { salespersonCallView } from "@/lib/coaching";
 import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
 import { isUuid } from "@/lib/validate";
+import { SpinScoreGrid } from "@/components/SpinScores";
 
 export default async function MyCallPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer();
@@ -15,6 +17,7 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
   const call = await getCall(id);
   if (!call || !canViewCall(viewer.person, call)) notFound();
   const view = publicCall(viewer.person, call);
+  const coaching = salespersonCallView(call);
 
   return (
     <Shell person={viewer.person}>
@@ -56,10 +59,17 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
         )}
         <section className="rounded-2xl bg-paper p-4">
           <h3 className="font-semibold">Feedback</h3>
-          {view.status === "feedback_ready" && view.feedback ? (
-            <div className="mt-2 space-y-2">
-              {view.score ? <p className="text-sm text-muted">Score: {view.score}</p> : null}
-              <p className="whitespace-pre-wrap">{view.feedback}</p>
+          {coaching ? (
+            <div className="mt-2 space-y-3">
+              <SpinScoreGrid scores={coaching.scores} score={coaching.score} />
+              {coaching.improvements.length > 0 ? (
+                <ul className="list-disc space-y-1 pl-5">
+                  {coaching.improvements.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {coaching.feedback ? <p className="whitespace-pre-wrap">{coaching.feedback}</p> : null}
             </div>
           ) : (
             <p className="mt-2 text-sm text-muted">Feedback will show here after Chris releases it.</p>

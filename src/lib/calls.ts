@@ -17,17 +17,31 @@ export type CallRow = {
   file_size: number | null;
   status: "uploaded" | "scored" | "feedback_ready";
   score: string | null;
+  score_released: string | null;
   feedback_draft: string | null;
   feedback_released: string | null;
   scored_at: string | null;
   released_at: string | null;
+  spin_situation: number | null;
+  spin_problem: number | null;
+  spin_implication: number | null;
+  spin_need_payoff: number | null;
+  spin_listen: number | null;
+  spin_adapt: number | null;
+  spin_overall: number | null;
+  spin_released: unknown;
+  improvements_draft: unknown;
+  improvements_released: unknown;
 };
 
 const CALL_SELECT = `
   select c.id, c.salesperson_id, p.name as salesperson_name, p.company as salesperson_company,
          c.created_at, c.outcome, c.prospect_name, c.note, c.source_type, c.link_url,
-         c.file_name, c.file_mime, c.file_size, c.status, c.score, c.feedback_draft,
-         c.feedback_released, c.scored_at, c.released_at
+         c.file_name, c.file_mime, c.file_size, c.status, c.score, c.score_released, c.feedback_draft,
+         c.feedback_released, c.scored_at, c.released_at,
+         c.spin_situation, c.spin_problem, c.spin_implication, c.spin_need_payoff,
+         c.spin_listen, c.spin_adapt, c.spin_overall, c.spin_released,
+         c.improvements_draft, c.improvements_released
     from calls c
     join people p on p.id = c.salesperson_id
 `;
@@ -68,7 +82,7 @@ export function visibleFeedback(person: Person, call: CallRow): string | null {
 
 export function visibleScore(person: Person, call: CallRow): string | null {
   if (person.role === "coach") return call.score;
-  if (call.status === "feedback_ready") return call.score;
+  if (call.status === "feedback_ready") return call.score_released ?? call.score;
   return null;
 }
 
@@ -114,8 +128,19 @@ export function apiCall(call: CallRow) {
     fileSize: call.file_size,
     status: call.status,
     score: call.score,
+    scoreReleased: call.score_released,
     feedbackDraft: call.feedback_draft,
     feedbackReleased: call.feedback_released,
+    scores: {
+      situation: call.spin_situation,
+      problem: call.spin_problem,
+      implication: call.spin_implication,
+      need_payoff: call.spin_need_payoff,
+      listen: call.spin_listen,
+      adapt: call.spin_adapt,
+      overall: call.spin_overall,
+    },
+    improvements: call.improvements_draft ?? call.improvements_released ?? [],
     scoredAt: call.scored_at,
     releasedAt: call.released_at,
     fileDownloadPath:
@@ -138,6 +163,14 @@ export async function listSalespeople(): Promise<Person[]> {
 export async function getCoach(): Promise<Person | null> {
   const rows = await sql<Person>(
     "select id, name, company, role, email, identity_key, active, created_at from people where role = 'coach' limit 1",
+  );
+  return rows[0] ?? null;
+}
+
+export async function getSalesperson(id: string): Promise<Person | null> {
+  const rows = await sql<Person>(
+    "select id, name, company, role, email, identity_key, active, created_at, before_next_call from people where id = $1 and role = 'salesperson' and active = true",
+    [id],
   );
   return rows[0] ?? null;
 }

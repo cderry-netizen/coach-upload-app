@@ -25,7 +25,10 @@ export function Shell({
                 <NavLink href="/coach/settings">Settings</NavLink>
               </>
             ) : (
-              <NavLink href="/me">My calls</NavLink>
+              <>
+                <NavLink href="/me">My calls</NavLink>
+                <NavLink href="/me/coaching">My coaching</NavLink>
+              </>
             )}
             <span className="rounded-full bg-paper-2 px-3 py-1 text-muted ring-1 ring-line">
               {person.name}

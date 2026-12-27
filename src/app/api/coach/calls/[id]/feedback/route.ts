@@ -1,7 +1,7 @@
 import { noStore, requirePersonRequest } from "@/lib/auth";
 import { getCall } from "@/lib/calls";
-import { sql } from "@/lib/db";
-import { isUuid, optionalFeedback, optionalScore } from "@/lib/validate";
+import { releaseCallScore, scoresFromPayload, writeCallScore } from "@/lib/scoring";
+import { isUuid, optionalFeedback, parseImprovements } from "@/lib/validate";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requirePersonRequest(request);
@@ -19,37 +19,34 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   const body = (await request.json().catch(() => null)) as {
     score?: unknown;
+    scores?: unknown;
     feedback?: unknown;
+    improvements?: unknown;
     release?: unknown;
   } | null;
-  const score = optionalScore(body?.score);
+  const parsed = scoresFromPayload(body ?? {});
+  if (parsed.invalid) {
+    return Response.json({ error: "Each SPIN score must be a whole number from 1 to 10." }, { status: 400, headers: noStore() });
+  }
   const feedback = optionalFeedback(body?.feedback);
+  const improvements = parseImprovements(body?.improvements) ?? [];
   const release = body?.release === true;
   if (release && !feedback) {
     return Response.json({ error: "Write feedback before releasing it." }, { status: 400, headers: noStore() });
   }
+  const write = {
+    score: parsed.legacyScore,
+    feedback,
+    scores: parsed.scores,
+    improvements,
+    replaceScore: true,
+    replaceFeedback: true,
+    replaceImprovements: true,
+  };
   if (release) {
-    await sql(
-      `update calls
-          set score = $2,
-              feedback_draft = $3,
-              feedback_released = $3,
-              status = 'feedback_ready',
-              scored_at = coalesce(scored_at, now()),
-              released_at = now()
-        where id = $1`,
-      [id, score, feedback],
-    );
+    await releaseCallScore(id, write);
   } else {
-    await sql(
-      `update calls
-          set score = $2,
-              feedback_draft = $3,
-              status = case when status = 'feedback_ready' then status else 'scored' end,
-              scored_at = coalesce(scored_at, now())
-        where id = $1`,
-      [id, score, feedback],
-    );
+    await writeCallScore(id, write);
   }
   return Response.json({ ok: true }, { headers: noStore() });
 }

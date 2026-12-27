@@ -4,8 +4,9 @@ import { CoachFeedbackForm } from "@/components/CoachFeedbackForm";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { getCall } from "@/lib/calls";
+import { draftScores } from "@/lib/coaching";
 import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
-import { isUuid } from "@/lib/validate";
+import { asStringList, isUuid } from "@/lib/validate";
 
 export default async function CoachCallPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer();
@@ -28,7 +29,9 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
           <div>
             <h2 className="font-serif text-2xl">{call.prospect_name || "Sales call"}</h2>
             <p className="text-sm text-muted">
-              {call.salesperson_name}
+              <Link href={`/coach/people/${call.salesperson_id}`} className="text-forest">
+                {call.salesperson_name}
+              </Link>
               {call.salesperson_company ? ` · ${call.salesperson_company}` : ""} · {formatWhen(call.created_at)}
             </p>
           </div>
@@ -62,7 +65,9 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
         <CoachFeedbackForm
           callId={call.id}
           score={call.score}
+          scores={draftScores(call)}
           feedback={call.feedback_draft ?? call.feedback_released}
+          improvements={asStringList(call.improvements_draft ?? call.improvements_released)}
           released={call.status === "feedback_ready"}
         />
       </article>

@@ -11,6 +11,7 @@ export type Person = {
   identity_key: string | null;
   active: boolean;
   created_at: string;
+  before_next_call?: unknown;
 };
 
 export type Viewer =
