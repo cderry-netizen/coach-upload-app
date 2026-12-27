@@ -30,22 +30,11 @@ export default async function SettingsPage() {
           ) : (
             <code className="mt-2 block overflow-x-auto rounded-xl bg-paper px-3 py-3 text-sm ring-1 ring-line">{token}</code>
           )}
-          <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
-            <div className="rounded-2xl bg-paper px-3 py-3 ring-1 ring-line">
-              <dt className="text-muted">Configured</dt>
-              <dd className="font-semibold">{fingerprint.configured ? "Yes" : "No"}</dd>
-            </div>
-            <div className="rounded-2xl bg-paper px-3 py-3 ring-1 ring-line">
-              <dt className="text-muted">Length</dt>
-              <dd className="font-semibold">{fingerprint.configured ? fingerprint.length : "—"}</dd>
-            </div>
-            <div className="rounded-2xl bg-paper px-3 py-3 ring-1 ring-line">
-              <dt className="text-muted">SHA-256 prefix</dt>
-              <dd className="font-semibold">{fingerprint.configured ? fingerprint.sha256Prefix : "—"}</dd>
-            </div>
-          </dl>
+          <p className="mt-3 rounded-2xl bg-paper px-3 py-3 text-sm ring-1 ring-line">
+            configured: {fingerprint.configured ? "yes" : "no"}, length {fingerprint.configured ? fingerprint.length : 0}, sha256 first 8 hex: {fingerprint.configured ? fingerprint.sha256Prefix : "none"}
+          </p>
           <p className="mt-2 text-sm text-muted">
-            Compare the length and the first 8 characters of the SHA-256 hash with the vault copy. The hash prefix does not reveal the token.
+            This check uses the trimmed CALL_LOG_API_TOKEN value. It never shows the token. Compare the length and the first 8 hex characters of the SHA-256 hash with the vault copy.
           </p>
         </div>
         <div className="space-y-2 text-sm">

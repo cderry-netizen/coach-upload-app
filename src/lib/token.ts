@@ -4,7 +4,7 @@ import { sql } from "./db";
 const TOKEN_NAME = "api_token";
 const TOKEN_ENV = "CALL_LOG_API_TOKEN";
 
-export type ApiAuthFailure = "missing_authorization" | "env_missing" | "mismatch";
+export type ApiAuthFailure = "missing authorization" | "token not configured" | "token mismatch";
 
 function published(): boolean {
   return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
@@ -33,18 +33,27 @@ export async function getApiToken(): Promise<string> {
   return stored[0]?.value ?? generated;
 }
 
+function fingerprintOf(token: string): { configured: boolean; length: number; sha256Prefix: string } {
+  return {
+    configured: true,
+    length: token.length,
+    sha256Prefix: createHash("sha256").update(token).digest("hex").slice(0, 8),
+  };
+}
+
 export async function apiTokenFingerprint(): Promise<{
   configured: boolean;
   length: number;
   sha256Prefix: string;
 }> {
+  // Published apps report only the trimmed runtime env value. Never return the token itself.
+  if (published()) {
+    const token = envToken();
+    if (token === "") return { configured: false, length: 0, sha256Prefix: "" };
+    return fingerprintOf(token);
+  }
   try {
-    const token = await getApiToken();
-    return {
-      configured: true,
-      length: token.length,
-      sha256Prefix: createHash("sha256").update(token).digest("hex").slice(0, 8),
-    };
+    return fingerprintOf(await getApiToken());
   } catch {
     return { configured: false, length: 0, sha256Prefix: "" };
   }
@@ -53,17 +62,18 @@ export async function apiTokenFingerprint(): Promise<{
 export async function apiTokenFailure(request: Request): Promise<ApiAuthFailure | null> {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) return "missing_authorization";
+  if (!match) return "missing authorization";
   let expected: string;
   try {
     expected = await getApiToken();
   } catch {
-    return "env_missing";
+    return "token not configured";
   }
+  if (published() && envToken() === "") return "token not configured";
   const provided = match[1].trim();
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return "mismatch";
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return "token mismatch";
   return null;
 }
 
