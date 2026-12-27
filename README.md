@@ -7,7 +7,7 @@ Private coaching app for finished sales calls.
 1. Open the published app and sign in with Grok Bot.
 2. The coach seat opens only for the Grok account that published the app. If it is already claimed, that claim stays.
 3. Add salespeople from **People**, including the email they use to sign in. Give them access to the app only when you are ready.
-4. A salesperson who signs in with that email lands in their own calls. Anyone else sees only **Ask your coach to add you.**
+4. A salesperson who signs in with that email lands on their coaching home: the pinned list, an Upload a call button, released SPIN scores, and released improvements. Anyone else sees only **Ask your coach to add you.**
 
 ## Local development
 
@@ -49,6 +49,6 @@ The score route still accepts `{score, feedback}`. It also accepts structured SP
 
 A salesperson can also tap **Talk it through** and record a voice note. Those uploads are stored like an audio file and marked `voice note`.
 
-The coach can open each salesperson at `/coach/people/:id`. Salespeople use `/me/coaching` for the pinned list, released scores, and released improvements.
+The coach can open each salesperson at `/coach/people/:id`. A salesperson opens `/me` for the pinned list, released scores, and released improvements. `/me/coaching` redirects there. Add to Home Screen uses the Call Log icon and opens that same home page.
 
 Feedback stays hidden from a salesperson until the coach clicks **Approve & release**.

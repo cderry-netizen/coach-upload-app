@@ -1,36 +1,50 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BeforeNextCallList } from "@/components/BeforeNextCallList";
+import { ImprovementsList } from "@/components/ImprovementsList";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
-import { UploadForm } from "@/components/UploadForm";
+import { SpinScoreGrid, SpinTrend } from "@/components/SpinScores";
+import { UploadPanel } from "@/components/UploadPanel";
 import { getViewer } from "@/lib/auth";
-import { listCalls, publicCall } from "@/lib/calls";
+import { getSalesperson, listCalls, publicCall } from "@/lib/calls";
+import { latestScores, pinnedList, salespersonCallView, scoredTrend } from "@/lib/coaching";
 import { formatWhen, uploadTypeLabel } from "@/lib/format";
 
-export default async function MyCallsPage() {
+export default async function MyHomePage() {
   const viewer = await getViewer();
   if (viewer.state !== "ready") redirect("/");
   if (viewer.person.role === "coach") redirect("/coach");
-  const calls = (await listCalls({ salespersonId: viewer.person.id })).map((call) => publicCall(viewer.person, call));
+
+  const person = await getSalesperson(viewer.person.id);
+  const calls = await listCalls({ salespersonId: viewer.person.id });
+  const released = calls.map(salespersonCallView).filter((call) => call !== null);
+  const trend = scoredTrend(released);
+  const visibleCalls = calls.map((call) => publicCall(viewer.person, call));
 
   return (
     <Shell person={viewer.person}>
-      <div className="space-y-6">
-        <Link
-          href="/me/coaching"
-          className="block rounded-3xl bg-forest p-5 text-white"
-        >
-          <p className="text-sm uppercase tracking-[0.16em] text-white/80">Right before a call</p>
-          <h2 className="mt-1 font-serif text-2xl">My coaching</h2>
-          <p className="mt-2 text-sm text-white/90">See the pinned list, your SPIN scores, and released improvements.</p>
-        </Link>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
-        <UploadForm />
+      <div className="mx-auto flex max-w-2xl flex-col gap-5 pb-28 sm:pb-0">
+        <BeforeNextCallList items={person ? pinnedList(person) : []} />
+        <UploadPanel />
+        <section className="space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
+          <h2 className="font-serif text-2xl">SPIN scores</h2>
+          <SpinScoreGrid scores={latestScores(released)} score={trend[0]?.score} />
+          <SpinTrend calls={trend} />
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-serif text-2xl">Improvements</h2>
+          <ImprovementsList
+            calls={released}
+            callHref={(callId) => `/me/calls/${callId}`}
+            empty="Released improvements will show here after your coach approves them."
+          />
+        </section>
         <section className="space-y-3">
           <h2 className="font-serif text-2xl">Your calls</h2>
-          {calls.length === 0 ? (
+          {visibleCalls.length === 0 ? (
             <p className="rounded-2xl bg-paper-2 p-5 text-muted ring-1 ring-line">No calls yet. Upload your first finished call.</p>
           ) : (
-            calls.map((call) => (
+            visibleCalls.map((call) => (
               <Link
                 key={call.id}
                 href={`/me/calls/${call.id}`}
@@ -49,7 +63,6 @@ export default async function MyCallsPage() {
             ))
           )}
         </section>
-        </div>
       </div>
     </Shell>
   );

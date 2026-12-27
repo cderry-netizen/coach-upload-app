@@ -43,7 +43,7 @@ export default async function CoachPersonPage({ params }: { params: Promise<{ id
 
         <section className="space-y-3 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
           <h3 className="font-serif text-2xl">Before your next call</h3>
-          <p className="text-sm text-muted">Pinned items show first on this salesperson&apos;s My coaching page.</p>
+          <p className="text-sm text-muted">Pinned items show first when this salesperson opens Call Log.</p>
           <BeforeNextCallForm personId={person.id} items={pinnedList(person)} />
         </section>
 

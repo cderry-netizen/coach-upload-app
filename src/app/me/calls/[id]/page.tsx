@@ -23,7 +23,7 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
     <Shell person={viewer.person}>
       <p className="mb-4">
         <Link href="/me" className="inline-flex min-h-11 items-center text-sm text-forest">
-          Back to my calls
+          Back to home
         </Link>
       </p>
       <article className="space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">

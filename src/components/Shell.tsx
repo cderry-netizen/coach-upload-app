@@ -11,10 +11,10 @@ export function Shell({
   const coach = person?.role === "coach";
   return (
     <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-16 pt-5 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">Call Log</p>
-          <h1 className="font-serif text-3xl text-ink">Sales call coaching</h1>
+          {coach ? <h1 className="font-serif text-3xl text-ink">Sales call coaching</h1> : null}
         </div>
         {person ? (
           <nav className="flex flex-wrap items-center gap-2 text-sm">
@@ -24,12 +24,7 @@ export function Shell({
                 <NavLink href="/coach/people">People</NavLink>
                 <NavLink href="/coach/settings">Settings</NavLink>
               </>
-            ) : (
-              <>
-                <NavLink href="/me">My calls</NavLink>
-                <NavLink href="/me/coaching">My coaching</NavLink>
-              </>
-            )}
+            ) : null}
             <span className="rounded-full bg-paper-2 px-3 py-1 text-muted ring-1 ring-line">
               {person.name}
             </span>
