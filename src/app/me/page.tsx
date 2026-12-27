@@ -2,12 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BeforeNextCallList } from "@/components/BeforeNextCallList";
 import { ImprovementsList } from "@/components/ImprovementsList";
+import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { SpinAverageTable } from "@/components/SpinAverageTable";
 import { SpinScoreGrid, SpinTrend } from "@/components/SpinScores";
 import { UploadPanel } from "@/components/UploadPanel";
 import { getViewer } from "@/lib/auth";
 import { getSalesperson, listCalls, publicCall } from "@/lib/calls";
-import { latestScores, pinnedList, salespersonCallView, scoredTrend } from "@/lib/coaching";
+import { latestScores, pinnedList, releasedAverageCalls, salespersonCallView, scoredTrend } from "@/lib/coaching";
 import { formatWhen, uploadTypeLabel } from "@/lib/format";
 
 export default async function MyHomePage() {
@@ -29,6 +31,7 @@ export default async function MyHomePage() {
         <section className="space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
           <h2 className="font-serif text-2xl">SPIN scores</h2>
           <SpinScoreGrid scores={latestScores(released)} score={trend[0]?.score} />
+          <SpinAverageTable calls={releasedAverageCalls(calls)} markUnreleased={false} />
           <SpinTrend calls={trend} />
         </section>
         <section className="space-y-3">
@@ -58,6 +61,13 @@ export default async function MyHomePage() {
                   <span>{formatWhen(call.createdAt)}</span>
                   <OutcomePill outcome={call.outcome} />
                   <span>{uploadTypeLabel(call.sourceType)}</span>
+                </div>
+                <div className="mt-2 text-sm">
+                  <CallOutcomeNotes
+                    nextStep={call.nextStep}
+                    neitherReason={call.neitherReason}
+                    neitherDetail={call.neitherDetail}
+                  />
                 </div>
               </Link>
             ))

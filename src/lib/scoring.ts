@@ -11,6 +11,7 @@ export type ScoreWrite = {
   feedback?: string | null;
   scores?: Partial<SpinScores> | null;
   improvements?: string[] | null;
+  summary?: string | null;
   replaceScore?: boolean;
   replaceFeedback?: boolean;
   replaceImprovements?: boolean;
@@ -64,6 +65,7 @@ export async function writeCallScore(id: string, write: ScoreWrite): Promise<voi
             spin_adapt = case when $16::boolean then $17 else coalesce($17, spin_adapt) end,
             spin_overall = case when $18::boolean then $19 else coalesce($19, spin_overall) end,
             improvements_draft = case when $20::boolean then $21::jsonb else coalesce($21::jsonb, improvements_draft) end,
+            summary_draft = case when $22::boolean then $23 else coalesce($23, summary_draft) end,
             status = case when status = 'feedback_ready' then status else 'scored' end,
             scored_at = now()
       where id = $1`,
@@ -89,6 +91,8 @@ export async function writeCallScore(id: string, write: ScoreWrite): Promise<voi
       scores?.overall ?? overall,
       write.replaceImprovements === true || write.improvements !== undefined,
       write.improvements === undefined || write.improvements === null ? null : JSON.stringify(write.improvements),
+      write.summary !== undefined,
+      write.summary ?? null,
     ],
   );
 }
@@ -130,6 +134,7 @@ export async function releaseCallScore(id: string, write: ScoreWrite): Promise<v
             score_released = score,
             spin_released = $2::jsonb,
             improvements_released = coalesce(improvements_draft, '[]'::jsonb),
+            summary_released = summary_draft,
             status = 'feedback_ready',
             released_at = now()
       where id = $1`,

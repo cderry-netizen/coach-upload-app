@@ -12,7 +12,11 @@ import {
   MAX_PINNED_ITEMS,
   MAX_PROSPECT_CHARS,
   MAX_SCORE_CHARS,
+  MAX_SUMMARY_CHARS,
+  MAX_NEXT_STEP_CHARS,
+  MAX_NEITHER_DETAIL_CHARS,
 } from "./limits";
+import { NEITHER_REASONS, type NeitherReason } from "./neither";
 
 export function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -45,8 +49,25 @@ export function optionalNote(value: unknown): string | null {
   return cleanText(value, MAX_NOTE_CHARS);
 }
 
+export function optionalNextStep(value: unknown): string | null {
+  return cleanText(value, MAX_NEXT_STEP_CHARS);
+}
+
+export function optionalNeitherDetail(value: unknown): string | null {
+  return cleanText(value, MAX_NEITHER_DETAIL_CHARS);
+}
+
+export function parseNeitherReason(value: unknown): NeitherReason | null {
+  if (typeof value !== "string") return null;
+  return (NEITHER_REASONS as readonly string[]).includes(value) ? (value as NeitherReason) : null;
+}
+
 export function optionalFeedback(value: unknown): string | null {
   return cleanText(value, MAX_FEEDBACK_CHARS);
+}
+
+export function optionalSummary(value: unknown): string | null {
+  return cleanText(value, MAX_SUMMARY_CHARS);
 }
 
 export function optionalScore(value: unknown): string | null {

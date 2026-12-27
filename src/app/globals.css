@@ -10,6 +10,8 @@
   --forest-2: #2d6a4f;
   --clay: #9a4a2a;
   --gold: #b0893e;
+  --amber: #f3d7a1;
+  --amber-ink: #6b4a12;
 }
 
 @theme inline {
@@ -22,6 +24,8 @@
   --color-forest-2: var(--forest-2);
   --color-clay: var(--clay);
   --color-gold: var(--gold);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
 }

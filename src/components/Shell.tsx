@@ -62,3 +62,11 @@ export function OutcomePill({ outcome }: { outcome: string }) {
   const label = outcome === "sale" ? "Sale" : outcome === "next_step" ? "Next step" : "Neither";
   return <span className="rounded-full bg-paper-2 px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line">{label}</span>;
 }
+
+export function NeedsCoachingBadge() {
+  return (
+    <span className="rounded-full bg-amber px-2.5 py-1 text-xs font-semibold text-amber-ink">
+      Needs coaching
+    </span>
+  );
+}

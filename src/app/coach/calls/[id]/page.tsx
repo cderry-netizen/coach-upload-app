@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
 import { CoachFeedbackForm } from "@/components/CoachFeedbackForm";
-import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { NeedsCoachingBadge, OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { needsCoaching } from "@/lib/neither";
 import { getViewer } from "@/lib/auth";
 import { getCall } from "@/lib/calls";
 import { draftScores } from "@/lib/coaching";
@@ -39,10 +41,16 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <OutcomePill outcome={call.outcome} />
+          {needsCoaching(call.outcome, call.status) ? <NeedsCoachingBadge /> : null}
           <span className="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line">
             {uploadTypeLabel(call.source_type)}
           </span>
         </div>
+        <CallOutcomeNotes
+          nextStep={call.next_step}
+          neitherReason={call.neither_reason}
+          neitherDetail={call.neither_detail}
+        />
         {call.note ? <p>{call.note}</p> : null}
         {call.source_type === "link" && call.link_url ? (
           <p>

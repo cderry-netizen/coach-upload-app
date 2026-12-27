@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { canViewCall, getCall, publicCall } from "@/lib/calls";
@@ -38,6 +39,11 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
             {uploadTypeLabel(view.sourceType)}
           </span>
         </div>
+        <CallOutcomeNotes
+          nextStep={view.nextStep}
+          neitherReason={view.neitherReason}
+          neitherDetail={view.neitherDetail}
+        />
         {view.note ? <p>{view.note}</p> : null}
         {view.sourceType === "link" && view.linkUrl ? (
           <p>

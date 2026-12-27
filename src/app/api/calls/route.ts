@@ -6,9 +6,12 @@ import { MAX_FILE_BYTES } from "@/lib/limits";
 import {
   canonicalVoiceMime,
   isAllowedUpload,
+  optionalNeitherDetail,
+  optionalNextStep,
   optionalNote,
   optionalProspect,
   parseHttpUrl,
+  parseNeitherReason,
   parseOutcome,
   voiceNoteFileName,
 } from "@/lib/validate";
@@ -45,6 +48,15 @@ export async function POST(request: Request) {
   }
   const prospect = optionalProspect(form.get("prospect"));
   const note = optionalNote(form.get("note"));
+  const nextStep = outcome === "next_step" ? optionalNextStep(form.get("next_step")) : null;
+  if (outcome === "next_step" && !nextStep) {
+    return Response.json({ error: "Say what the next step is." }, { status: 400, headers: noStore() });
+  }
+  const neitherReason = outcome === "neither" ? parseNeitherReason(form.get("neither_reason")) : null;
+  const neitherDetail = outcome === "neither" ? optionalNeitherDetail(form.get("neither_detail")) : null;
+  if (outcome === "neither" && (!neitherReason || !neitherDetail)) {
+    return Response.json({ error: "Pick what went wrong and say what happened." }, { status: 400, headers: noStore() });
+  }
   const modeRaw = form.get("mode");
   const mode = modeRaw === "link" || modeRaw === "voice" ? modeRaw : "file";
   const id = randomUUID();
@@ -56,9 +68,9 @@ export async function POST(request: Request) {
     }
     await withTransaction(async (query) => {
       await query(
-        `insert into calls (id, salesperson_id, outcome, prospect_name, note, source_type, link_url, status)
-         values ($1, $2, $3, $4, $5, 'link', $6, 'uploaded')`,
-        [id, auth.person!.id, outcome, prospect, note, link],
+        `insert into calls (id, salesperson_id, outcome, prospect_name, note, next_step, neither_reason, neither_detail, source_type, link_url, status)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, 'link', $9, 'uploaded')`,
+        [id, auth.person!.id, outcome, prospect, note, nextStep, neitherReason, neitherDetail, link],
       );
     });
     return Response.json({ ok: true, id }, { headers: noStore() });
@@ -96,9 +108,9 @@ export async function POST(request: Request) {
   const sourceType = mode === "voice" ? "voice" : "file";
   await withTransaction(async (query) => {
     await query(
-      `insert into calls (id, salesperson_id, outcome, prospect_name, note, source_type, file_name, file_mime, file_size, status)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'uploaded')`,
-      [id, auth.person!.id, outcome, prospect, note, sourceType, fileName, fileMime, file.size],
+      `insert into calls (id, salesperson_id, outcome, prospect_name, note, next_step, neither_reason, neither_detail, source_type, file_name, file_mime, file_size, status)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'uploaded')`,
+      [id, auth.person!.id, outcome, prospect, note, nextStep, neitherReason, neitherDetail, sourceType, fileName, fileMime, file.size],
     );
     await query("insert into call_files (call_id, bytes) values ($1, $2)", [id, bytes]);
   });

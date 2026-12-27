@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
+import { NeedsCoachingBadge, OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { listCalls, listSalespeople, weekStartUtc } from "@/lib/calls";
 import { formatWhen, uploadTypeLabel } from "@/lib/format";
+import { needsCoaching } from "@/lib/neither";
 
 export default async function CoachHomePage({
   searchParams,
@@ -32,6 +34,7 @@ export default async function CoachHomePage({
             const sales = week.filter((call) => call.outcome === "sale").length;
             const next = week.filter((call) => call.outcome === "next_step").length;
             const neither = week.filter((call) => call.outcome === "neither").length;
+            const coachingCount = theirs.filter((call) => needsCoaching(call.outcome, call.status)).length;
             return (
               <Link
                 key={person.id}
@@ -47,6 +50,11 @@ export default async function CoachHomePage({
                     {week.length} this week
                   </span>
                 </div>
+                {coachingCount > 0 ? (
+                  <p className="mt-3 inline-flex rounded-full bg-amber px-3 py-1 text-sm font-semibold text-amber-ink">
+                    Needs coaching: {coachingCount}
+                  </p>
+                ) : null}
                 <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <dt className="text-muted">Sale</dt>
@@ -98,20 +106,30 @@ export default async function CoachHomePage({
               <Link
                 key={call.id}
                 href={`/coach/calls/${call.id}`}
-                className="block min-h-11 rounded-2xl bg-paper-2 p-4 ring-1 ring-line"
+                className={`block min-h-11 rounded-2xl p-4 ring-1 ${needsCoaching(call.outcome, call.status) ? "bg-amber/40 ring-amber" : "bg-paper-2 ring-line"}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">
                     {call.salesperson_name}
                     {call.prospect_name ? ` · ${call.prospect_name}` : ""}
                   </p>
-                  <StatusPill status={call.status} />
+                  <span className="flex flex-wrap items-center gap-2">
+                    {needsCoaching(call.outcome, call.status) ? <NeedsCoachingBadge /> : null}
+                    <StatusPill status={call.status} />
+                  </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>{formatWhen(call.created_at)}</span>
                   <OutcomePill outcome={call.outcome} />
                   <span>{uploadTypeLabel(call.source_type)}</span>
                   {call.status !== "feedback_ready" ? <span>Waiting for feedback</span> : null}
+                </div>
+                <div className="mt-2 text-sm">
+                  <CallOutcomeNotes
+                    nextStep={call.next_step}
+                    neitherReason={call.neither_reason}
+                    neitherDetail={call.neither_detail}
+                  />
                 </div>
               </Link>
             ))

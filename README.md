@@ -26,10 +26,12 @@ Use `Authorization: Bearer <token>`.
 
 - `GET /api/v1/uploads?since=TIMESTAMP`
 - `GET /api/v1/uploads/:id`
+
+Each upload includes `nextStep` when the outcome is Next step, and `neitherReason` plus `neitherDetail` when the outcome is Neither.
 - `GET /api/v1/uploads/:id/file`
 - `POST /api/v1/uploads/:id/score`
 
-The score route still accepts `{score, feedback}`. It also accepts structured SPIN scores on a 1-10 scale:
+The score route still accepts `{score, feedback}`. It also accepts structured SPIN scores on a 1-10 scale and an optional `summary`:
 
 ```json
 {
@@ -43,7 +45,8 @@ The score route still accepts `{score, feedback}`. It also accepts structured SP
     "overall": 7
   },
   "feedback": "Ask one more implication question before the demo.",
-  "improvements": ["On this call you said X; instead say Y"]
+  "improvements": ["On this call you said X; instead say Y"],
+  "summary": "The prospect named the current process and the cost of waiting. The rep asked one implication question before the demo."
 }
 ```
 

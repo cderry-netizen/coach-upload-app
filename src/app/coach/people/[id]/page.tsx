@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BeforeNextCallForm } from "@/components/BeforeNextCallForm";
 import { ImprovementsList } from "@/components/ImprovementsList";
-import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { CallOutcomeNotes } from "@/components/CallOutcomeNotes";
+import { NeedsCoachingBadge, OutcomePill, Shell, StatusPill } from "@/components/Shell";
+import { needsCoaching } from "@/lib/neither";
+import { SpinAverageTable } from "@/components/SpinAverageTable";
 import { SpinScoreGrid, SpinTrend } from "@/components/SpinScores";
 import { getViewer } from "@/lib/auth";
 import { getSalesperson, listCalls } from "@/lib/calls";
-import { coachCallView, latestScores, pinnedList, releasedCoachCallView, scoredTrend } from "@/lib/coaching";
+import { coachAverageCalls, coachCallView, latestScores, pinnedList, releasedCoachCallView, scoredTrend } from "@/lib/coaching";
 import { formatWhen, uploadTypeLabel } from "@/lib/format";
 import { isUuid } from "@/lib/validate";
 
@@ -51,6 +54,8 @@ export default async function CoachPersonPage({ params }: { params: Promise<{ id
           <h3 className="font-serif text-2xl">SPIN scores</h3>
           <p className="text-sm text-muted">Latest scores, including drafts that are not released yet.</p>
           <SpinScoreGrid scores={latestScores(views)} score={trend[0]?.score} />
+          <SpinAverageTable calls={coachAverageCalls(calls)} markUnreleased />
+          <p className="text-sm text-muted">Averages use the latest scores. Unreleased scores are marked.</p>
           <SpinTrend calls={trend} />
         </section>
 
@@ -82,7 +87,15 @@ export default async function CoachPersonPage({ params }: { params: Promise<{ id
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>{formatWhen(call.created_at)}</span>
                   <OutcomePill outcome={call.outcome} />
+                  {needsCoaching(call.outcome, call.status) ? <NeedsCoachingBadge /> : null}
                   <span>{uploadTypeLabel(call.source_type)}</span>
+                </div>
+                <div className="mt-2 text-sm">
+                  <CallOutcomeNotes
+                    nextStep={call.next_step}
+                    neitherReason={call.neither_reason}
+                    neitherDetail={call.neither_detail}
+                  />
                 </div>
               </Link>
             ))

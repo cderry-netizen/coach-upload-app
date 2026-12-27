@@ -32,6 +32,11 @@ export type CallRow = {
   spin_released: unknown;
   improvements_draft: unknown;
   improvements_released: unknown;
+  summary_draft: string | null;
+  summary_released: string | null;
+  next_step: string | null;
+  neither_reason: string | null;
+  neither_detail: string | null;
 };
 
 const CALL_SELECT = `
@@ -41,7 +46,9 @@ const CALL_SELECT = `
          c.feedback_released, c.scored_at, c.released_at,
          c.spin_situation, c.spin_problem, c.spin_implication, c.spin_need_payoff,
          c.spin_listen, c.spin_adapt, c.spin_overall, c.spin_released,
-         c.improvements_draft, c.improvements_released
+         c.improvements_draft, c.improvements_released,
+         c.summary_draft, c.summary_released, c.next_step,
+         c.neither_reason, c.neither_detail
     from calls c
     join people p on p.id = c.salesperson_id
 `;
@@ -96,6 +103,9 @@ export function publicCall(person: Person, call: CallRow) {
     outcome: call.outcome,
     prospectName: call.prospect_name,
     note: call.note,
+    nextStep: call.next_step,
+    neitherReason: call.neither_reason,
+    neitherDetail: call.neither_detail,
     sourceType: call.source_type,
     uploadType: call.source_type === "voice" ? "voice note" : call.source_type,
     linkUrl: call.link_url,
@@ -120,6 +130,9 @@ export function apiCall(call: CallRow) {
     outcome: call.outcome,
     prospectName: call.prospect_name,
     note: call.note,
+    nextStep: call.next_step,
+    neitherReason: call.neither_reason,
+    neitherDetail: call.neither_detail,
     sourceType: call.source_type,
     uploadType: call.source_type === "voice" ? "voice note" : call.source_type,
     linkUrl: call.link_url,
@@ -141,6 +154,8 @@ export function apiCall(call: CallRow) {
       overall: call.spin_overall,
     },
     improvements: call.improvements_draft ?? call.improvements_released ?? [],
+    summaryDraft: call.summary_draft,
+    summaryReleased: call.summary_released,
     scoredAt: call.scored_at,
     releasedAt: call.released_at,
     fileDownloadPath:

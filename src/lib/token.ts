@@ -1,15 +1,22 @@
-import { timingSafeEqual } from "node:crypto";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "./db";
 
 const TOKEN_NAME = "api_token";
+const TOKEN_ENV = "CALL_LOG_API_TOKEN";
+
+export type ApiAuthFailure = "missing_authorization" | "env_missing" | "mismatch";
 
 function published(): boolean {
   return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 }
 
+function envToken(): string {
+  // Bracket lookup so the published build reads the runtime secret instead of a build-time empty value.
+  return process.env[TOKEN_ENV]?.trim() ?? "";
+}
+
 export async function getApiToken(): Promise<string> {
-  const fromEnv = process.env.CALL_LOG_API_TOKEN?.trim() ?? "";
+  const fromEnv = envToken();
   if (fromEnv !== "") return fromEnv;
   if (published()) {
     throw new Error("CALL_LOG_API_TOKEN is not set");
@@ -26,19 +33,40 @@ export async function getApiToken(): Promise<string> {
   return stored[0]?.value ?? generated;
 }
 
-export async function requestHasApiToken(request: Request): Promise<boolean> {
+export async function apiTokenFingerprint(): Promise<{
+  configured: boolean;
+  length: number;
+  sha256Prefix: string;
+}> {
+  try {
+    const token = await getApiToken();
+    return {
+      configured: true,
+      length: token.length,
+      sha256Prefix: createHash("sha256").update(token).digest("hex").slice(0, 8),
+    };
+  } catch {
+    return { configured: false, length: 0, sha256Prefix: "" };
+  }
+}
+
+export async function apiTokenFailure(request: Request): Promise<ApiAuthFailure | null> {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) return false;
+  if (!match) return "missing_authorization";
   let expected: string;
   try {
     expected = await getApiToken();
   } catch {
-    return false;
+    return "env_missing";
   }
   const provided = match[1].trim();
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return "mismatch";
+  return null;
+}
+
+export async function requestHasApiToken(request: Request): Promise<boolean> {
+  return (await apiTokenFailure(request)) === null;
 }
