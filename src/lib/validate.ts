@@ -83,21 +83,89 @@ export function isAllowedUpload(fileName: string, mime: string): boolean {
   return false;
 }
 
-const VOICE_EXTENSIONS = new Set(["webm", "mp4", "m4a", "ogg", "wav", "mp3", "aac", "mpeg", "mpga"]);
+const AUDIO_MIME_ALIASES: Record<string, string> = {
+  "audio/webm": "audio/webm",
+  "audio/mp4": "audio/mp4",
+  "audio/ogg": "audio/ogg",
+  "audio/wav": "audio/wav",
+  "audio/x-wav": "audio/wav",
+  "audio/wave": "audio/wav",
+  "audio/mpeg": "audio/mpeg",
+  "audio/mp3": "audio/mpeg",
+  "audio/aac": "audio/aac",
+  "audio/m4a": "audio/mp4",
+  "audio/x-m4a": "audio/mp4",
+};
 
-export function isAllowedVoiceNote(fileName: string, mime: string): boolean {
-  const type = mime.toLowerCase().split(";")[0]?.trim() ?? "";
-  if (type.startsWith("audio/")) return true;
-  return VOICE_EXTENSIONS.has(fileExtension(fileName));
+const AUDIO_MIME_BY_EXT: Record<string, string> = {
+  webm: "audio/webm",
+  mp4: "audio/mp4",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
+  mp3: "audio/mpeg",
+  aac: "audio/aac",
+  mpeg: "audio/mpeg",
+  mpga: "audio/mpeg",
+};
+
+const SAFE_DOWNLOAD_MIMES = new Set([
+  "text/plain",
+  "text/vtt",
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/mpeg",
+  "application/octet-stream",
+]);
+
+export function normalizeMime(mime: string): string {
+  return mime.toLowerCase().split(";")[0]?.trim() ?? "";
+}
+
+export function canonicalAudioMime(mime: string): string | null {
+  return AUDIO_MIME_ALIASES[normalizeMime(mime)] ?? null;
+}
+
+export function canonicalVoiceMime(fileName: string, mime: string): string | null {
+  const fromType = canonicalAudioMime(mime);
+  if (fromType) return fromType;
+  const type = normalizeMime(mime);
+  if (type === "" || type === "application/octet-stream") {
+    return AUDIO_MIME_BY_EXT[fileExtension(fileName)] ?? null;
+  }
+  return null;
 }
 
 export function voiceNoteFileName(mime: string): string {
-  const type = mime.toLowerCase().split(";")[0]?.trim() ?? "";
-  if (type.includes("mp4") || type.includes("aac") || type.includes("m4a")) return "voice-note.m4a";
-  if (type.includes("ogg")) return "voice-note.ogg";
-  if (type.includes("wav")) return "voice-note.wav";
-  if (type.includes("mpeg") || type.includes("mp3")) return "voice-note.mp3";
+  const type = canonicalAudioMime(mime) ?? normalizeMime(mime);
+  if (type === "audio/mp4" || type === "audio/aac") return "voice-note.m4a";
+  if (type === "audio/ogg") return "voice-note.ogg";
+  if (type === "audio/wav") return "voice-note.wav";
+  if (type === "audio/mpeg") return "voice-note.mp3";
   return "voice-note.webm";
+}
+
+export function servedCallFile(options: {
+  fileName: string | null;
+  fileMime: string | null;
+  sourceType: string;
+  allowInlineAudio: boolean;
+}): { contentType: string; disposition: string } {
+  const filename = (options.fileName ?? "call-file").replace(/["\r\n]/g, "_");
+  const stored = normalizeMime(options.fileMime ?? "");
+  const audio =
+    canonicalAudioMime(options.fileMime ?? "") ??
+    (stored === "" || stored === "application/octet-stream"
+      ? (AUDIO_MIME_BY_EXT[fileExtension(options.fileName ?? "")] ?? null)
+      : null);
+  if (options.allowInlineAudio && audio && (options.sourceType === "voice" || options.sourceType === "file")) {
+    return { contentType: audio, disposition: `inline; filename="${filename}"` };
+  }
+  const downloadType = audio ?? (SAFE_DOWNLOAD_MIMES.has(stored) ? stored : "application/octet-stream");
+  return { contentType: downloadType, disposition: `attachment; filename="${filename}"` };
 }
 
 export function isUuid(value: string): boolean {

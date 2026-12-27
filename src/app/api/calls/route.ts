@@ -4,8 +4,8 @@ import { listCalls, publicCall } from "@/lib/calls";
 import { withTransaction } from "@/lib/db";
 import { MAX_FILE_BYTES } from "@/lib/limits";
 import {
+  canonicalVoiceMime,
   isAllowedUpload,
-  isAllowedVoiceNote,
   optionalNote,
   optionalProspect,
   parseHttpUrl,
@@ -82,16 +82,17 @@ export async function POST(request: Request) {
       { status: 400, headers: noStore() },
     );
   }
+  const voiceMime = mode === "voice" ? canonicalVoiceMime(file.name, file.type || "") : null;
   if (mode === "voice") {
-    if (!isAllowedVoiceNote(file.name, file.type || "")) {
+    if (!voiceMime) {
       return Response.json({ error: "That voice note could not be saved. Record it again." }, { status: 400, headers: noStore() });
     }
   } else if (!isAllowedUpload(file.name, file.type || "")) {
     return Response.json({ error: "Use audio, video, txt, docx, pdf, or vtt." }, { status: 400, headers: noStore() });
   }
   const bytes = Buffer.from(await file.arrayBuffer());
-  const fileName = mode === "voice" ? voiceNoteFileName(file.type || file.name) : file.name.slice(0, 200);
-  const fileMime = file.type || (mode === "voice" ? "audio/webm" : "application/octet-stream");
+  const fileName = mode === "voice" ? voiceNoteFileName(voiceMime ?? "") : file.name.slice(0, 200);
+  const fileMime = voiceMime ?? (file.type || "application/octet-stream");
   const sourceType = mode === "voice" ? "voice" : "file";
   await withTransaction(async (query) => {
     await query(

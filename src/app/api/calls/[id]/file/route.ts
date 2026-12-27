@@ -1,7 +1,7 @@
 import { noStore, requirePersonRequest } from "@/lib/auth";
 import { canViewCall, getCall } from "@/lib/calls";
 import { sql } from "@/lib/db";
-import { isUuid } from "@/lib/validate";
+import { isUuid, servedCallFile } from "@/lib/validate";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requirePersonRequest(request);
@@ -22,14 +22,18 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!bytes) {
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
-  const filename = (call.file_name ?? "call-file").replace(/["\r\n]/g, "_");
-  const mime = call.file_mime || "application/octet-stream";
-  const inline = call.source_type === "voice" || mime.startsWith("audio/");
+  const served = servedCallFile({
+    fileName: call.file_name,
+    fileMime: call.file_mime,
+    sourceType: call.source_type,
+    allowInlineAudio: true,
+  });
   return new Response(Buffer.from(bytes), {
     headers: {
       ...noStore(),
-      "content-type": mime,
-      "content-disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
+      "content-type": served.contentType,
+      "content-disposition": served.disposition,
+      "x-content-type-options": "nosniff",
     },
   });
 }
