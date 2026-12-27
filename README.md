@@ -5,9 +5,9 @@ Private coaching app for finished sales calls.
 ## First sign-in
 
 1. Open the published app and sign in with Grok Bot.
-2. If you are Chris, tap **I am the coach**.
-3. Add salespeople from **People**. Give them access to the app only when you are ready.
-4. Each salesperson signs in, then claims the name you added.
+2. The coach seat opens only for the Grok account that published the app. If it is already claimed, that claim stays.
+3. Add salespeople from **People**, including the email they use to sign in. Give them access to the app only when you are ready.
+4. A salesperson who signs in with that email lands in their own calls. Anyone else sees only **Ask your coach to add you.**
 
 ## Local development
 

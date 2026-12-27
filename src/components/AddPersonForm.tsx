@@ -33,7 +33,7 @@ export function AddPersonForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
       <h2 className="font-serif text-2xl">Add a salesperson</h2>
-      <p className="text-sm text-muted">They can claim this name after you give them access to the app. Email is optional and only used to match their sign-in.</p>
+      <p className="text-sm text-muted">They get in when they sign in with this email. Anyone else sees only a note to ask their coach to add them.</p>
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Name</span>
         <input required name="name" maxLength={80} className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line" />
@@ -43,8 +43,8 @@ export function AddPersonForm() {
         <input name="company" maxLength={80} className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line" />
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-medium">Email (optional)</span>
-        <input name="email" type="email" maxLength={254} className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line" />
+        <span className="mb-1 block text-sm font-medium">Sign-in email</span>
+        <input required name="email" type="email" maxLength={254} className="w-full rounded-xl bg-paper px-3 py-3 ring-1 ring-line" />
       </label>
       {error ? <p className="text-sm text-clay">{error}</p> : null}
       <button type="submit" disabled={busy} className="w-full rounded-2xl bg-forest px-4 py-3 font-semibold text-white disabled:opacity-60">

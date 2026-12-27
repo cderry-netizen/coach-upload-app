@@ -19,9 +19,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Enter a name." }, { status: 400, headers: noStore() });
   }
   const company = optionalCompany(body?.company);
-  const email = body?.email ? optionalEmail(body.email) : null;
-  if (body?.email && !email) {
-    return Response.json({ error: "Enter a valid email, or leave it blank." }, { status: 400, headers: noStore() });
+  const email = optionalEmail(body?.email);
+  if (!email) {
+    return Response.json({ error: "Enter the email they use to sign in." }, { status: 400, headers: noStore() });
   }
   if (email) {
     const existing = await sql("select id from people where lower(email) = lower($1)", [email]);

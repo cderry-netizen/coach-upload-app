@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AddPersonForm } from "@/components/AddPersonForm";
+import { SetEmailForm } from "@/components/SetEmailForm";
 import { Shell } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { getCoach, listSalespeople } from "@/lib/calls";
@@ -19,15 +20,18 @@ export default async function PeoplePage() {
           <h2 className="font-serif text-2xl">People</h2>
           <div className="rounded-2xl bg-paper-2 p-4 ring-1 ring-line">
             <p className="font-semibold">{coach?.name ?? "Coach"}</p>
-            <p className="text-sm text-muted">{coach?.identity_key ? "Coach account claimed" : "Coach account not claimed yet"}</p>
+            <p className="text-sm text-muted">
+              {coach?.identity_key ? "Coach account locked to the publisher" : "Coach account opens for the publisher on sign-in"}
+            </p>
           </div>
           {salespeople.map((person) => (
             <div key={person.id} className="rounded-2xl bg-paper-2 p-4 ring-1 ring-line">
               <p className="font-semibold">{person.name}</p>
               <p className="text-sm text-muted">
-                {person.company ?? "No company"} · {person.identity_key ? "Signed in" : "Waiting to claim"}
-                {person.email ? ` · ${person.email}` : ""}
+                {person.company ?? "No company"} · {person.identity_key ? "Signed in" : "Waiting for sign-in"}
+                {person.email ? ` · ${person.email}` : " · No sign-in email yet"}
               </p>
+              {person.identity_key ? null : <SetEmailForm personId={person.id} email={person.email} />}
             </div>
           ))}
         </section>

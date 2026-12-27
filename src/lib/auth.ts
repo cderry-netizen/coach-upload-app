@@ -23,6 +23,28 @@ export function identityKey(identity: PersonIdentity): string {
   return `${identity.stage}:${identity.sub}`;
 }
 
+// The Grok account that published Call Log. Only this account can take the coach seat.
+const OWNER_USER_ID = 163480991;
+
+export function isAppOwner(identity: PersonIdentity): boolean {
+  const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+  if (!published) return true;
+  return identity.userId === OWNER_USER_ID;
+}
+
+async function claimCoachSeat(identity: PersonIdentity, key: string): Promise<Person | null> {
+  if (!isAppOwner(identity)) return null;
+  await sql(
+    "update people set identity_key = $1 where role = 'coach' and identity_key is null and active = true",
+    [key],
+  );
+  const rows = await sql<Person>(
+    "select id, name, company, role, email, identity_key, active, created_at from people where identity_key = $1 and active = true",
+    [key],
+  );
+  return rows[0] ?? null;
+}
+
 export async function getViewerFromHeaders(headerList: Headers): Promise<Viewer> {
   const identity = await getIdentity(headerList);
   if (!identity.verified) return { state: "signed_out" };
@@ -35,9 +57,13 @@ export async function getViewerFromHeaders(headerList: Headers): Promise<Viewer>
   if (claimed[0]) {
     return { state: "ready", identity, identityKey: key, person: claimed[0] };
   }
+  const coach = await claimCoachSeat(identity, key);
+  if (coach?.role === "coach") {
+    return { state: "ready", identity, identityKey: key, person: coach };
+  }
   if (identity.emailVerified && identity.email) {
     const byEmail = await sql<Person>(
-      "select id, name, company, role, email, identity_key, active, created_at from people where lower(email) = lower($1) and identity_key is null and active = true",
+      "select id, name, company, role, email, identity_key, active, created_at from people where lower(email) = lower($1) and role = 'salesperson' and identity_key is null and active = true",
       [identity.email],
     );
     if (byEmail[0]) {
