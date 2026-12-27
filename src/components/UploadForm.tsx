@@ -181,10 +181,11 @@ export function UploadForm() {
         <label className="block">
           <span className="mb-1 block text-sm font-medium">What&apos;s the next step?</span>
           <span className="flex gap-2">
-            <input
+            <textarea
               required
               name="next_step"
               maxLength={200}
+              rows={2}
               value={nextStep}
               onChange={(event) => setNextStep(event.target.value)}
               placeholder="e.g., Zoom call with Bob on Tuesday, or meet with his boss."
