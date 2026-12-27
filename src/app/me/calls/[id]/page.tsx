@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { canViewCall, getCall, publicCall } from "@/lib/calls";
-import { formatBytes, formatWhen } from "@/lib/format";
+import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
 import { isUuid } from "@/lib/validate";
 
 export default async function MyCallPage({ params }: { params: Promise<{ id: string }> }) {
@@ -29,7 +29,12 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
           <StatusPill status={view.status} />
         </div>
         <p className="text-sm text-muted">{formatWhen(view.createdAt)}</p>
-        <OutcomePill outcome={view.outcome} />
+        <div className="flex flex-wrap items-center gap-2">
+          <OutcomePill outcome={view.outcome} />
+          <span className="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line">
+            {uploadTypeLabel(view.sourceType)}
+          </span>
+        </div>
         {view.note ? <p>{view.note}</p> : null}
         {view.sourceType === "link" && view.linkUrl ? (
           <p>
@@ -38,11 +43,16 @@ export default async function MyCallPage({ params }: { params: Promise<{ id: str
             </a>
           </p>
         ) : (
-          <p>
-            <a className="inline-flex min-h-11 items-center text-forest underline" href={`/api/calls/${view.id}/file`}>
-              Download {view.fileName} {formatBytes(view.fileSize)}
-            </a>
-          </p>
+          <div className="space-y-2">
+            {view.sourceType === "voice" || (view.fileMime ?? "").startsWith("audio/") ? (
+              <audio className="w-full" controls src={`/api/calls/${view.id}/file`} preload="metadata" />
+            ) : null}
+            <p>
+              <a className="inline-flex min-h-11 items-center text-forest underline" href={`/api/calls/${view.id}/file`}>
+                Download {view.fileName} {formatBytes(view.fileSize)}
+              </a>
+            </p>
+          </div>
         )}
         <section className="rounded-2xl bg-paper p-4">
           <h3 className="font-semibold">Feedback</h3>

@@ -4,7 +4,7 @@ import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { UploadForm } from "@/components/UploadForm";
 import { getViewer } from "@/lib/auth";
 import { listCalls, publicCall } from "@/lib/calls";
-import { formatWhen } from "@/lib/format";
+import { formatWhen, uploadTypeLabel } from "@/lib/format";
 
 export default async function MyCallsPage() {
   const viewer = await getViewer();
@@ -34,6 +34,7 @@ export default async function MyCallsPage() {
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>{formatWhen(call.createdAt)}</span>
                   <OutcomePill outcome={call.outcome} />
+                  <span>{uploadTypeLabel(call.sourceType)}</span>
                 </div>
               </Link>
             ))

@@ -10,6 +10,12 @@ export function statusLabel(status: string): string {
   return "Uploaded";
 }
 
+export function uploadTypeLabel(sourceType: string): string {
+  if (sourceType === "voice") return "Voice note";
+  if (sourceType === "link") return "Recording link";
+  return "File";
+}
+
 export function formatWhen(value: string | Date): string {
   const date = typeof value === "string" ? new Date(value) : value;
   return new Intl.DateTimeFormat("en-US", {

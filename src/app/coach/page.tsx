@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { listCalls, listSalespeople, weekStartUtc } from "@/lib/calls";
-import { formatWhen } from "@/lib/format";
+import { formatWhen, uploadTypeLabel } from "@/lib/format";
 
 export default async function CoachHomePage({
   searchParams,
@@ -110,6 +110,7 @@ export default async function CoachHomePage({
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>{formatWhen(call.created_at)}</span>
                   <OutcomePill outcome={call.outcome} />
+                  <span>{uploadTypeLabel(call.source_type)}</span>
                   {call.status !== "feedback_ready" ? <span>Waiting for feedback</span> : null}
                 </div>
               </Link>

@@ -10,7 +10,7 @@ export type CallRow = {
   outcome: "sale" | "next_step" | "neither";
   prospect_name: string | null;
   note: string | null;
-  source_type: "file" | "link";
+  source_type: "file" | "link" | "voice";
   link_url: string | null;
   file_name: string | null;
   file_mime: string | null;
@@ -83,6 +83,7 @@ export function publicCall(person: Person, call: CallRow) {
     prospectName: call.prospect_name,
     note: call.note,
     sourceType: call.source_type,
+    uploadType: call.source_type === "voice" ? "voice note" : call.source_type,
     linkUrl: call.link_url,
     fileName: call.file_name,
     fileMime: call.file_mime,
@@ -106,6 +107,7 @@ export function apiCall(call: CallRow) {
     prospectName: call.prospect_name,
     note: call.note,
     sourceType: call.source_type,
+    uploadType: call.source_type === "voice" ? "voice note" : call.source_type,
     linkUrl: call.link_url,
     fileName: call.file_name,
     fileMime: call.file_mime,
@@ -116,7 +118,8 @@ export function apiCall(call: CallRow) {
     feedbackReleased: call.feedback_released,
     scoredAt: call.scored_at,
     releasedAt: call.released_at,
-    fileDownloadPath: call.source_type === "file" ? `/api/v1/uploads/${call.id}/file` : null,
+    fileDownloadPath:
+      call.source_type === "file" || call.source_type === "voice" ? `/api/v1/uploads/${call.id}/file` : null,
   };
 }
 

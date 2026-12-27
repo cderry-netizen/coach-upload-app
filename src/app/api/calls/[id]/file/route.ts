@@ -14,7 +14,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
   const call = await getCall(id);
-  if (!call || !canViewCall(auth.person, call) || call.source_type !== "file") {
+  if (!call || !canViewCall(auth.person, call) || (call.source_type !== "file" && call.source_type !== "voice")) {
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
   const files = await sql<{ bytes: Uint8Array }>("select bytes from call_files where call_id = $1", [id]);
@@ -23,11 +23,13 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return Response.json({ error: "Not found" }, { status: 404, headers: noStore() });
   }
   const filename = (call.file_name ?? "call-file").replace(/["\r\n]/g, "_");
+  const mime = call.file_mime || "application/octet-stream";
+  const inline = call.source_type === "voice" || mime.startsWith("audio/");
   return new Response(Buffer.from(bytes), {
     headers: {
       ...noStore(),
-      "content-type": call.file_mime || "application/octet-stream",
-      "content-disposition": `attachment; filename="${filename}"`,
+      "content-type": mime,
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
     },
   });
 }

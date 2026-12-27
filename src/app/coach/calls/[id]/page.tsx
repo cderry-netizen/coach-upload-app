@@ -4,7 +4,7 @@ import { CoachFeedbackForm } from "@/components/CoachFeedbackForm";
 import { OutcomePill, Shell, StatusPill } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
 import { getCall } from "@/lib/calls";
-import { formatBytes, formatWhen } from "@/lib/format";
+import { formatBytes, formatWhen, uploadTypeLabel } from "@/lib/format";
 import { isUuid } from "@/lib/validate";
 
 export default async function CoachCallPage({ params }: { params: Promise<{ id: string }> }) {
@@ -34,7 +34,12 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
           </div>
           <StatusPill status={call.status} />
         </div>
-        <OutcomePill outcome={call.outcome} />
+        <div className="flex flex-wrap items-center gap-2">
+          <OutcomePill outcome={call.outcome} />
+          <span className="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line">
+            {uploadTypeLabel(call.source_type)}
+          </span>
+        </div>
         {call.note ? <p>{call.note}</p> : null}
         {call.source_type === "link" && call.link_url ? (
           <p>
@@ -43,11 +48,16 @@ export default async function CoachCallPage({ params }: { params: Promise<{ id: 
             </a>
           </p>
         ) : (
-          <p>
-            <a className="inline-flex min-h-11 items-center text-forest underline" href={`/api/calls/${call.id}/file`}>
-              Download {call.file_name} {formatBytes(call.file_size)}
-            </a>
-          </p>
+          <div className="space-y-2">
+            {call.source_type === "voice" || (call.file_mime ?? "").startsWith("audio/") ? (
+              <audio className="w-full" controls src={`/api/calls/${call.id}/file`} preload="metadata" />
+            ) : null}
+            <p>
+              <a className="inline-flex min-h-11 items-center text-forest underline" href={`/api/calls/${call.id}/file`}>
+                Download {call.file_name} {formatBytes(call.file_size)}
+              </a>
+            </p>
+          </div>
         )}
         <CoachFeedbackForm
           callId={call.id}

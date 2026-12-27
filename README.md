@@ -29,4 +29,6 @@ Use `Authorization: Bearer <token>`.
 - `GET /api/v1/uploads/:id/file`
 - `POST /api/v1/uploads/:id/score`
 
+A salesperson can also tap **Talk it through** and record a voice note. Those uploads are stored like an audio file and marked `voice note`.
+
 Feedback stays hidden from a salesperson until the coach clicks **Approve & release**.

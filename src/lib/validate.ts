@@ -83,6 +83,23 @@ export function isAllowedUpload(fileName: string, mime: string): boolean {
   return false;
 }
 
+const VOICE_EXTENSIONS = new Set(["webm", "mp4", "m4a", "ogg", "wav", "mp3", "aac", "mpeg", "mpga"]);
+
+export function isAllowedVoiceNote(fileName: string, mime: string): boolean {
+  const type = mime.toLowerCase().split(";")[0]?.trim() ?? "";
+  if (type.startsWith("audio/")) return true;
+  return VOICE_EXTENSIONS.has(fileExtension(fileName));
+}
+
+export function voiceNoteFileName(mime: string): string {
+  const type = mime.toLowerCase().split(";")[0]?.trim() ?? "";
+  if (type.includes("mp4") || type.includes("aac") || type.includes("m4a")) return "voice-note.m4a";
+  if (type.includes("ogg")) return "voice-note.ogg";
+  if (type.includes("wav")) return "voice-note.wav";
+  if (type.includes("mpeg") || type.includes("mp3")) return "voice-note.mp3";
+  return "voice-note.webm";
+}
+
 export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
