@@ -175,13 +175,13 @@ export function weekStartUtc(now = new Date()): Date {
 
 export async function listSalespeople(): Promise<Person[]> {
   return sql<Person>(
-    "select id, name, company, role, email, identity_key, active, created_at from people where role = 'salesperson' and active = true order by name asc",
+    "select id, name, company, role, email, identity_key, active, created_at, password_hash from people where role = 'salesperson' and active = true order by name asc",
   );
 }
 
 export async function getCoach(): Promise<Person | null> {
   const rows = await sql<Person>(
-    "select id, name, company, role, email, identity_key, active, created_at from people where role = 'coach' limit 1",
+    "select id, name, company, role, email, identity_key, active, created_at, password_hash from people where role = 'coach' limit 1",
   );
   return rows[0] ?? null;
 }

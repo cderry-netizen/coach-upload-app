@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "@/components/SignOutButton";
 import type { Person } from "@/lib/auth";
 
 export function Shell({
@@ -28,6 +29,7 @@ export function Shell({
             <span className="rounded-full bg-paper-2 px-3 py-1 text-muted ring-1 ring-line">
               {person.name}
             </span>
+            <SignOutButton />
           </nav>
         ) : null}
       </header>

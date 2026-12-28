@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AddPersonForm } from "@/components/AddPersonForm";
+import { CopySignInLink } from "@/components/CopySignInLink";
 import { SetEmailForm } from "@/components/SetEmailForm";
 import { Shell } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
@@ -30,11 +31,12 @@ export default async function PeoplePage() {
               <Link href={`/coach/people/${person.id}`} className="block min-h-11">
                 <p className="font-semibold">{person.name}</p>
                 <p className="text-sm text-muted">
-                  {person.company ?? "No company"} · {person.identity_key ? "Signed in" : "Waiting for sign-in"}
+                  {person.company ?? "No company"} · {person.password_hash ? "Password set" : "Needs sign-in link"}
                   {person.email ? ` · ${person.email}` : " · No sign-in email yet"}
                 </p>
               </Link>
               {person.identity_key ? null : <SetEmailForm personId={person.id} email={person.email} />}
+              {person.email ? <CopySignInLink personId={person.id} /> : null}
             </div>
           ))}
         </section>

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
+import { CoachPasswordForm } from "@/components/CoachPasswordForm";
 import { Shell } from "@/components/Shell";
 import { getViewer } from "@/lib/auth";
+import { getCoach } from "@/lib/calls";
 import { apiTokenFingerprint, getApiToken } from "@/lib/token";
 
 export default async function SettingsPage() {
@@ -16,8 +18,17 @@ export default async function SettingsPage() {
     tokenError = "The API token is not configured yet. Add the CALL_LOG_API_TOKEN secret for this app, then reload this page.";
   }
 
+  const coach = await getCoach();
+
   return (
     <Shell person={viewer.person}>
+      <section className="mb-5 space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
+        <h2 className="font-serif text-2xl">Coach sign-in password</h2>
+        <CoachPasswordForm
+          email={coach?.email ?? "cderry@gmail.com"}
+          passwordSet={Boolean(coach?.password_hash)}
+        />
+      </section>
       <section className="space-y-4 rounded-3xl bg-paper-2 p-5 ring-1 ring-line">
         <h2 className="font-serif text-2xl">Assistant API</h2>
         <p className="text-muted">

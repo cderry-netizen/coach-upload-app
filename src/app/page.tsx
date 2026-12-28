@@ -4,13 +4,7 @@ import { getViewer } from "@/lib/auth";
 
 export default async function HomePage() {
   const viewer = await getViewer();
-  if (viewer.state === "signed_out") {
-    return (
-      <Shell>
-        <p className="rounded-2xl bg-paper-2 p-5 ring-1 ring-line">Sign in to open Call Log.</p>
-      </Shell>
-    );
-  }
+  if (viewer.state === "signed_out") redirect("/login");
   if (viewer.state === "not_person") {
     return (
       <Shell>

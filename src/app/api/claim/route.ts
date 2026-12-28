@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!person || !person.active) {
     return Response.json({ error: "That account is not available." }, { status: 404, headers: noStore() });
   }
-  if (person.role !== "coach" || !isAppOwner(auth.identity)) {
+  if (!auth.identity || !auth.identityKey || person.role !== "coach" || !isAppOwner(auth.identity)) {
     return Response.json({ error: "Ask your coach to add you." }, { status: 403, headers: noStore() });
   }
   if (person.identity_key) {
