@@ -2,8 +2,8 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "./db";
 
 const TOKEN_NAME = "api_token";
-const TOKEN_ENV = "CALL_LOG_BOT_TOKEN";
-const TOKEN_ENV_FALLBACK = "CALL_LOG_API_TOKEN";
+const TOKEN_ENV = "CALL_LOG_PERSONAL_TOKEN";
+const TOKEN_ENV_FALLBACKS = ["CALL_LOG_BOT_TOKEN", "CALL_LOG_API_TOKEN"] as const;
 
 export type ApiAuthFailure = "missing authorization" | "token not configured" | "token mismatch";
 
@@ -15,15 +15,19 @@ function envToken(): string {
   // Bracket lookup so the published build reads the runtime secret instead of a build-time empty value.
   const current = process.env[TOKEN_ENV]?.trim() ?? "";
   if (current !== "") return current;
-  // Keep the previous name working only until the new secret is set.
-  return process.env[TOKEN_ENV_FALLBACK]?.trim() ?? "";
+  // Keep the earlier names working only until the personal secret is set.
+  for (const name of TOKEN_ENV_FALLBACKS) {
+    const fallback = process.env[name]?.trim() ?? "";
+    if (fallback !== "") return fallback;
+  }
+  return "";
 }
 
 export async function getApiToken(): Promise<string> {
   const fromEnv = envToken();
   if (fromEnv !== "") return fromEnv;
   if (published()) {
-    throw new Error("CALL_LOG_BOT_TOKEN is not set");
+    throw new Error("CALL_LOG_PERSONAL_TOKEN is not set");
   }
   // Local development only. The published app reads the token from the environment.
   const existing = await sql<{ value: string }>("select value from app_secrets where name = $1", [TOKEN_NAME]);
