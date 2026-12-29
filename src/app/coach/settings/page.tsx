@@ -15,7 +15,7 @@ export default async function SettingsPage() {
   try {
     token = await getApiToken();
   } catch {
-    tokenError = "The API token is not configured yet. Add the CALL_LOG_API_TOKEN secret for this app, then reload this page.";
+    tokenError = "The API token is not configured yet. Add the CALL_LOG_BOT_TOKEN secret for this app, then reload this page.";
   }
 
   const coach = await getCoach();
@@ -45,7 +45,7 @@ export default async function SettingsPage() {
             configured: {fingerprint.configured ? "yes" : "no"}, length {fingerprint.configured ? fingerprint.length : 0}, sha256 first 8 hex: {fingerprint.configured ? fingerprint.sha256Prefix : "none"}
           </p>
           <p className="mt-2 text-sm text-muted">
-            This check uses the trimmed CALL_LOG_API_TOKEN value. It never shows the token. Compare the length and the first 8 hex characters of the SHA-256 hash with the vault copy.
+            This check uses the trimmed CALL_LOG_BOT_TOKEN value, or CALL_LOG_API_TOKEN while the new secret is unset. It never shows the token. Compare the length and the first 8 hex characters of the SHA-256 hash with the vault copy.
           </p>
         </div>
         <div className="space-y-2 text-sm">
