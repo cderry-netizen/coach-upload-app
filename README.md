@@ -20,7 +20,7 @@ The local database lives in `.pglite/`. The published app uses Postgres.
 
 ## Assistant API
 
-The bearer token lives only in the server environment variable `CALL_LOG_PERSONAL_TOKEN`. While that name is unset, the app still reads `CALL_LOG_BOT_TOKEN` and then `CALL_LOG_API_TOKEN`. If none is set, the assistant API refuses every request. The token is not stored in this repository. After sign-in, the coach can read it on Settings.
+The bearer token lives only in the server environment variable `CALL_LOG_PERSONAL_TOKEN`. If it is unset, the assistant API refuses every request. The token is not stored in this repository. After sign-in, the coach can read it on Settings.
 
 Use `Authorization: Bearer <token>`.
 

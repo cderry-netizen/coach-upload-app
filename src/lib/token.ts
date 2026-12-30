@@ -3,24 +3,23 @@ import { sql } from "./db";
 
 const TOKEN_NAME = "api_token";
 const TOKEN_ENV = "CALL_LOG_PERSONAL_TOKEN";
-const TOKEN_ENV_FALLBACKS = ["CALL_LOG_BOT_TOKEN", "CALL_LOG_API_TOKEN"] as const;
 
 export type ApiAuthFailure = "missing authorization" | "token not configured" | "token mismatch";
 
+function readRuntimeEnv(name: string): string {
+  // Read through a variable so the published build cannot replace the secret with a build-time empty value.
+  const env = process.env;
+  const value = env[name];
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function published(): boolean {
-  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+  // DATABASE_URL is set on the published host even if CURSOR_APP_ID is missing from the server bundle.
+  return readRuntimeEnv("CURSOR_APP_ID") !== "" || readRuntimeEnv("DATABASE_URL") !== "";
 }
 
 function envToken(): string {
-  // Bracket lookup so the published build reads the runtime secret instead of a build-time empty value.
-  const current = process.env[TOKEN_ENV]?.trim() ?? "";
-  if (current !== "") return current;
-  // Keep the earlier names working only until the personal secret is set.
-  for (const name of TOKEN_ENV_FALLBACKS) {
-    const fallback = process.env[name]?.trim() ?? "";
-    if (fallback !== "") return fallback;
-  }
-  return "";
+  return readRuntimeEnv(TOKEN_ENV);
 }
 
 export async function getApiToken(): Promise<string> {
