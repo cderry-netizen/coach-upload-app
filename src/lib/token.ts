@@ -2,24 +2,31 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "./db";
 
 const TOKEN_NAME = "api_token";
-const TOKEN_ENV = "CALL_LOG_API_TOKEN";
+const TOKEN_ENV = "CALL_LOG_PERSONAL_TOKEN";
 
 export type ApiAuthFailure = "missing authorization" | "token not configured" | "token mismatch";
 
+function readRuntimeEnv(name: string): string {
+  // Read through a variable so the published build cannot replace the secret with a build-time empty value.
+  const env = process.env;
+  const value = env[name];
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function published(): boolean {
-  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+  // DATABASE_URL is set on the published host even if CURSOR_APP_ID is missing from the server bundle.
+  return readRuntimeEnv("CURSOR_APP_ID") !== "" || readRuntimeEnv("DATABASE_URL") !== "";
 }
 
 function envToken(): string {
-  // Bracket lookup so the published build reads the runtime secret instead of a build-time empty value.
-  return process.env[TOKEN_ENV]?.trim() ?? "";
+  return readRuntimeEnv(TOKEN_ENV);
 }
 
 export async function getApiToken(): Promise<string> {
   const fromEnv = envToken();
   if (fromEnv !== "") return fromEnv;
   if (published()) {
-    throw new Error("CALL_LOG_API_TOKEN is not set");
+    throw new Error("CALL_LOG_PERSONAL_TOKEN is not set");
   }
   // Local development only. The published app reads the token from the environment.
   const existing = await sql<{ value: string }>("select value from app_secrets where name = $1", [TOKEN_NAME]);
@@ -37,7 +44,40 @@ function fingerprintOf(token: string): { configured: boolean; length: number; sh
   return {
     configured: true,
     length: token.length,
-    sha256Prefix: createHash("sha256").update(token).digest("hex").slice(0, 8),
+    sha256Prefix: createHash("sha256").update(token, "utf8").digest("hex").slice(0, 8),
+  };
+}
+
+export type ApiAuthDiagnostic = {
+  expected_len: number;
+  expected_sha256_8: string;
+  presented_len: number;
+  presented_sha256_8: string;
+};
+
+function tokenFingerprint(token: string): { len: number; sha256_8: string } {
+  if (token === "") return { len: 0, sha256_8: "" };
+  const fingerprint = fingerprintOf(token);
+  return { len: fingerprint.length, sha256_8: fingerprint.sha256Prefix };
+}
+
+export async function apiTokenDiagnostic(request: Request): Promise<ApiAuthDiagnostic> {
+  const header = request.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  const presented = match?.[1]?.trim() ?? "";
+  let expected = "";
+  try {
+    expected = published() ? envToken() : await getApiToken();
+  } catch {
+    expected = "";
+  }
+  const expectedPrint = tokenFingerprint(expected);
+  const presentedPrint = tokenFingerprint(presented);
+  return {
+    expected_len: expectedPrint.len,
+    expected_sha256_8: expectedPrint.sha256_8,
+    presented_len: presentedPrint.len,
+    presented_sha256_8: presentedPrint.sha256_8,
   };
 }
 
@@ -71,8 +111,8 @@ export async function apiTokenFailure(request: Request): Promise<ApiAuthFailure 
   }
   if (published() && envToken() === "") return "token not configured";
   const provided = match[1].trim();
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length || !timingSafeEqual(a, b)) return "token mismatch";
   return null;
 }
