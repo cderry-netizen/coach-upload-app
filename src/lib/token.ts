@@ -44,7 +44,40 @@ function fingerprintOf(token: string): { configured: boolean; length: number; sh
   return {
     configured: true,
     length: token.length,
-    sha256Prefix: createHash("sha256").update(token).digest("hex").slice(0, 8),
+    sha256Prefix: createHash("sha256").update(token, "utf8").digest("hex").slice(0, 8),
+  };
+}
+
+export type ApiAuthDiagnostic = {
+  expected_len: number;
+  expected_sha256_8: string;
+  presented_len: number;
+  presented_sha256_8: string;
+};
+
+function tokenFingerprint(token: string): { len: number; sha256_8: string } {
+  if (token === "") return { len: 0, sha256_8: "" };
+  const fingerprint = fingerprintOf(token);
+  return { len: fingerprint.length, sha256_8: fingerprint.sha256Prefix };
+}
+
+export async function apiTokenDiagnostic(request: Request): Promise<ApiAuthDiagnostic> {
+  const header = request.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  const presented = match?.[1]?.trim() ?? "";
+  let expected = "";
+  try {
+    expected = published() ? envToken() : await getApiToken();
+  } catch {
+    expected = "";
+  }
+  const expectedPrint = tokenFingerprint(expected);
+  const presentedPrint = tokenFingerprint(presented);
+  return {
+    expected_len: expectedPrint.len,
+    expected_sha256_8: expectedPrint.sha256_8,
+    presented_len: presentedPrint.len,
+    presented_sha256_8: presentedPrint.sha256_8,
   };
 }
 
@@ -78,8 +111,8 @@ export async function apiTokenFailure(request: Request): Promise<ApiAuthFailure 
   }
   if (published() && envToken() === "") return "token not configured";
   const provided = match[1].trim();
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length || !timingSafeEqual(a, b)) return "token mismatch";
   return null;
 }
